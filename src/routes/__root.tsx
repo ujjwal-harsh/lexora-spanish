@@ -75,20 +75,24 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lexora — Vocabulary, remembered." },
+      { title: "Lexora - Vocabulary, remembered." },
       {
         name: "description",
         content:
-          "Lexora is a minimal, keyboard-first Spanish vocabulary platform built on spaced repetition and active recall.",
+          "A minimal, keyboard-first Spanish vocabulary platform. Learn words permanently.",
       },
       { name: "author", content: "Lexora" },
-      { property: "og:title", content: "Lexora — Vocabulary, remembered." },
+      { property: "og:title", content: "Lexora - Vocabulary, remembered." },
       {
         property: "og:description",
-        content: "Learn Spanish vocabulary permanently. Handcrafted, fast, and focused.",
+        content: "A minimal, keyboard-first Spanish vocabulary platform. Learn words permanently.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Lexora - Vocabulary, remembered." },
+      { name: "twitter:description", content: "A minimal, keyboard-first Spanish vocabulary platform. Learn words permanently." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/3a4c6dce-867b-4354-9d72-962c0c0d4800" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/3a4c6dce-867b-4354-9d72-962c0c0d4800" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },

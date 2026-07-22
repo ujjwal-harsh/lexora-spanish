@@ -5,16 +5,16 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Lexora — Vocabulary, remembered." },
+      { title: "Lexora - Vocabulary, remembered." },
       {
         name: "description",
         content:
-          "A minimal, keyboard-first Spanish vocabulary platform built on spaced repetition. Learn words permanently.",
+          "A minimal, keyboard-first Spanish vocabulary platform. Learn words permanently.",
       },
-      { property: "og:title", content: "Lexora — Vocabulary, remembered." },
+      { property: "og:title", content: "Lexora - Vocabulary, remembered." },
       {
         property: "og:description",
-        content: "Handcrafted spaced-repetition vocabulary for serious Spanish learners.",
+        content: "A minimal, keyboard-first Spanish vocabulary platform. Learn words permanently.",
       },
     ],
   }),
