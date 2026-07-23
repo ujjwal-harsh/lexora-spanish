@@ -19,6 +19,7 @@ import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedReviewRouteImport } from './routes/_authenticated/review'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedVocabularyIndexRouteImport } from './routes/_authenticated/vocabulary.index'
 import { Route as AuthenticatedVocabularyNewRouteImport } from './routes/_authenticated/vocabulary.new'
 import { Route as AuthenticatedVocabularyImportRouteImport } from './routes/_authenticated/vocabulary.import'
 
@@ -71,6 +72,12 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedVocabularyIndexRoute =
+  AuthenticatedVocabularyIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedVocabularyRoute,
+  } as any)
 const AuthenticatedVocabularyNewRoute =
   AuthenticatedVocabularyNewRouteImport.update({
     id: '/new',
@@ -96,6 +103,7 @@ export interface FileRoutesByFullPath {
   '/vocabulary': typeof AuthenticatedVocabularyRouteWithChildren
   '/vocabulary/import': typeof AuthenticatedVocabularyImportRoute
   '/vocabulary/new': typeof AuthenticatedVocabularyNewRoute
+  '/vocabulary/': typeof AuthenticatedVocabularyIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -106,9 +114,9 @@ export interface FileRoutesByTo {
   '/review': typeof AuthenticatedReviewRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/stats': typeof AuthenticatedStatsRoute
-  '/vocabulary': typeof AuthenticatedVocabularyRouteWithChildren
   '/vocabulary/import': typeof AuthenticatedVocabularyImportRoute
   '/vocabulary/new': typeof AuthenticatedVocabularyNewRoute
+  '/vocabulary': typeof AuthenticatedVocabularyIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -124,6 +132,7 @@ export interface FileRoutesById {
   '/_authenticated/vocabulary': typeof AuthenticatedVocabularyRouteWithChildren
   '/_authenticated/vocabulary/import': typeof AuthenticatedVocabularyImportRoute
   '/_authenticated/vocabulary/new': typeof AuthenticatedVocabularyNewRoute
+  '/_authenticated/vocabulary/': typeof AuthenticatedVocabularyIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -139,6 +148,7 @@ export interface FileRouteTypes {
     | '/vocabulary'
     | '/vocabulary/import'
     | '/vocabulary/new'
+    | '/vocabulary/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -149,9 +159,9 @@ export interface FileRouteTypes {
     | '/review'
     | '/settings'
     | '/stats'
-    | '/vocabulary'
     | '/vocabulary/import'
     | '/vocabulary/new'
+    | '/vocabulary'
   id:
     | '__root__'
     | '/'
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/_authenticated/vocabulary'
     | '/_authenticated/vocabulary/import'
     | '/_authenticated/vocabulary/new'
+    | '/_authenticated/vocabulary/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -247,6 +258,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/vocabulary/': {
+      id: '/_authenticated/vocabulary/'
+      path: '/'
+      fullPath: '/vocabulary/'
+      preLoaderRoute: typeof AuthenticatedVocabularyIndexRouteImport
+      parentRoute: typeof AuthenticatedVocabularyRoute
+    }
     '/_authenticated/vocabulary/new': {
       id: '/_authenticated/vocabulary/new'
       path: '/new'
@@ -267,12 +285,14 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedVocabularyRouteChildren {
   AuthenticatedVocabularyImportRoute: typeof AuthenticatedVocabularyImportRoute
   AuthenticatedVocabularyNewRoute: typeof AuthenticatedVocabularyNewRoute
+  AuthenticatedVocabularyIndexRoute: typeof AuthenticatedVocabularyIndexRoute
 }
 
 const AuthenticatedVocabularyRouteChildren: AuthenticatedVocabularyRouteChildren =
   {
     AuthenticatedVocabularyImportRoute: AuthenticatedVocabularyImportRoute,
     AuthenticatedVocabularyNewRoute: AuthenticatedVocabularyNewRoute,
+    AuthenticatedVocabularyIndexRoute: AuthenticatedVocabularyIndexRoute,
   }
 
 const AuthenticatedVocabularyRouteWithChildren =
@@ -310,3 +330,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
