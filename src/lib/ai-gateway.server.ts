@@ -1,5 +1,6 @@
 /**
  * Lovable AI Gateway client. Server-only.
+ * Bidirectional Spanish <-> English enrichment.
  */
 export interface EnrichedWord {
   spanish: string;
@@ -16,40 +17,100 @@ export interface EnrichedWord {
 }
 
 const GATEWAY = "https://ai.gateway.lovable.dev/v1/chat/completions";
-const MODEL = "google/gemini-2.5-flash-lite";
+const MODEL = "google/gemini-2.5-flash";
 
-const SYSTEM = `You are a Spanish vocabulary lexicographer. Given a Spanish word or a bare English word, respond ONLY with a compact JSON object matching this shape:
-{"spanish":"...","english":"short English gloss","ipa":"","part_of_speech":"noun|verb|adjective|adverb|pronoun|preposition|conjunction|interjection|article|phrase|other","gender":"masculine|feminine|neuter|none","example_es":"","example_en":"","synonyms":[],"antonyms":[],"difficulty":"easy|medium|hard","notes":""}
-Rules: pick the most common meaning; keep gloss short (2-6 words); for verbs use infinitive in spanish and mark gender "none"; give a natural short example sentence in Spanish and its English translation.`;
+// Heuristic language detection: Spanish uses accented chars/ñ, plus common
+// Spanish-only short tokens. Falls back to English.
+function detectLanguage(input: string): "es" | "en" {
+  const s = input.trim().toLowerCase();
+  if (/[áéíóúñü¿¡]/.test(s)) return "es";
+  // Common Spanish function words / endings
+  if (/^(el|la|los|las|un|una|unos|unas|de|del|y|o|pero|que|con|por|para|es|soy|estoy|hola|gracias|adiós|sí)$/.test(s)) return "es";
+  if (/(ción|dad|mente|ando|iendo|ísimo)$/.test(s)) return "es";
+  return "en";
+}
+
+const SYSTEM = `You are a bilingual Spanish<->English lexicographer.
+
+You receive a single word or short phrase. It may be in Spanish OR in English. Detect the source language, then produce the OTHER language and full metadata.
+
+Respond with ONLY a compact JSON object matching this exact shape:
+{"spanish":"","english":"","ipa":"","part_of_speech":"noun|verb|adjective|adverb|pronoun|preposition|conjunction|interjection|article|phrase|other","gender":"masculine|feminine|neuter|none","example_es":"","example_en":"","synonyms":[],"antonyms":[],"difficulty":"easy|medium|hard","notes":""}
+
+Strict rules:
+- ALWAYS fill BOTH "spanish" and "english" fields with real translations. Never leave either empty.
+- If the input is English (e.g. "hello", "to run", "beautiful"), translate to the most common Spanish equivalent and place it in "spanish". Keep "english" as the natural English form (verbs: bare form without "to").
+- If the input is Spanish (e.g. "hola", "correr", "hermoso"), place it in "spanish" and give a short natural English gloss (2-6 words) in "english".
+- Verbs: use the Spanish infinitive; mark gender "none".
+- Nouns: mark gender masculine/feminine (or "none" if not applicable). Use the singular form unless the input was clearly plural.
+- IPA in narrow Spanish transcription when possible (e.g. "ˈola"). Empty string if unsure.
+- Provide ONE short natural example sentence in Spanish (example_es) and its English translation (example_en).
+- synonyms/antonyms: 0-3 short Spanish items each. Empty arrays if unsure.
+- difficulty: easy for CEFR A1-A2, medium for B1-B2, hard for C1+.
+- notes: at most one short line (usage/regional/false-friend); empty string if nothing useful.
+- Output MUST be valid JSON, no markdown, no commentary.`;
 
 export async function enrichWord(input: string): Promise<EnrichedWord> {
   const key = process.env.LOVABLE_API_KEY;
   if (!key) throw new Error("Missing LOVABLE_API_KEY");
+
+  const cleaned = input.trim();
+  if (!cleaned) throw new Error("Empty input");
+
+  const lang = detectLanguage(cleaned);
+  const userMsg =
+    lang === "en"
+      ? `English input: "${cleaned}"\nTranslate to Spanish and fill all fields.`
+      : `Spanish input: "${cleaned}"\nProvide the English translation and fill all fields.`;
 
   const res = await fetch(GATEWAY, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "Lovable-API-Key": key,
+      "X-Lovable-AIG-SDK": "custom-fetch",
     },
     body: JSON.stringify({
       model: MODEL,
       messages: [
         { role: "system", content: SYSTEM },
-        { role: "user", content: input.trim() },
+        { role: "user", content: userMsg },
       ],
       response_format: { type: "json_object" },
+      temperature: 0.2,
     }),
   });
 
   if (res.status === 429) throw new Error("AI rate limit. Try again in a moment.");
   if (res.status === 402) throw new Error("AI credits exhausted. Add credits in workspace billing.");
-  if (!res.ok) throw new Error(`AI gateway error: ${res.status}`);
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error(`AI gateway error: ${res.status} ${body.slice(0, 120)}`);
+  }
 
   const json = (await res.json()) as {
     choices: { message: { content: string } }[];
   };
   const raw = json.choices?.[0]?.message?.content ?? "{}";
-  const parsed = JSON.parse(raw) as EnrichedWord;
+
+  let parsed: EnrichedWord;
+  try {
+    parsed = JSON.parse(raw) as EnrichedWord;
+  } catch {
+    // Attempt to extract a JSON object if the model wrapped it.
+    const m = raw.match(/\{[\s\S]*\}/);
+    if (!m) throw new Error("AI returned invalid JSON");
+    parsed = JSON.parse(m[0]) as EnrichedWord;
+  }
+
+  // Safety: ensure both sides are populated. If the model echoed the input,
+  // at least keep the user's original in the correct slot.
+  if (!parsed.spanish && lang === "es") parsed.spanish = cleaned;
+  if (!parsed.english && lang === "en") parsed.english = cleaned;
+
+  if (!parsed.spanish || !parsed.english) {
+    throw new Error("AI could not translate that word. Please try another.");
+  }
+
   return parsed;
 }
