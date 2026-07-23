@@ -57,7 +57,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const nav = [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, shortcut: "G D" },
     { to: "/review", label: "Review", icon: Sparkles, shortcut: "G R" },
-    { to: "/vocabulary/", label: "Vocabulary", icon: BookOpen, shortcut: "G V" },
+    { to: "/vocabulary", label: "Vocabulary", icon: BookOpen, shortcut: "G V" },
     { to: "/stats", label: "Stats", icon: BarChart3, shortcut: "G S" },
   ];
 

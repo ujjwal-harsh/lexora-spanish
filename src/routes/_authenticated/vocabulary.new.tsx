@@ -90,13 +90,13 @@ function NewWord() {
     setSaving(false);
     if (error) return toast.error(error.message);
     toast.success("Word added");
-    navigate({ to: "/vocabulary/" });
+    navigate({ to: "/vocabulary" });
   };
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-10 md:px-10">
       <button
-        onClick={() => navigate({ to: "/vocabulary/" })}
+        onClick={() => navigate({ to: "/vocabulary" })}
         className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="h-3.5 w-3.5" /> Vocabulary
@@ -164,7 +164,7 @@ function NewWord() {
         <div className="flex justify-end gap-2 pt-4">
           <button
             type="button"
-            onClick={() => navigate({ to: "/vocabulary/" })}
+            onClick={() => navigate({ to: "/vocabulary" })}
             className="rounded-md border border-border bg-surface-elevated px-4 py-2 text-sm"
           >
             Cancel

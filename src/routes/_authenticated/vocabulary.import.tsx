@@ -108,13 +108,13 @@ function ImportPage() {
         spans.length - toInsert.length > 0 ? ` · ${spans.length - toInsert.length} duplicates skipped` : ""
       }`,
     );
-    navigate({ to: "/vocabulary/" });
+    navigate({ to: "/vocabulary" });
   };
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-10 md:px-10">
       <button
-        onClick={() => navigate({ to: "/vocabulary/" })}
+        onClick={() => navigate({ to: "/vocabulary" })}
         className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="h-3.5 w-3.5" /> Vocabulary
