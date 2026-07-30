@@ -1,0 +1,11 @@
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.words TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.cards TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.reviews TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.profiles TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.collections TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.collection_words TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.submissions TO authenticated;
+GRANT SELECT ON public.announcements TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.user_roles TO authenticated;
+GRANT SELECT ON public.audit_logs TO authenticated;
+GRANT ALL ON public.words, public.cards, public.reviews, public.profiles, public.collections, public.collection_words, public.submissions, public.announcements, public.user_roles, public.audit_logs TO service_role;

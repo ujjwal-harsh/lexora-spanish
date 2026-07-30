@@ -1,0 +1,2 @@
+delete from public.user_roles where user_id in (select id from auth.users where email like 'adm17854%@example.com' or email like 'tester17854%@example.com');
+delete from public.words where user_id in (select id from auth.users where email like 'tester17854%@example.com');
