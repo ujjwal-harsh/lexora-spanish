@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
@@ -298,7 +298,8 @@ function VocabPage() {
         !(
           w.spanish.toLowerCase().includes(term) ||
           w.english.toLowerCase().includes(term) ||
-          w.tags.some((t) => t.toLowerCase().includes(term)) ||
+          w.notes?.toLowerCase().includes(term) ||
+          (Array.isArray(w.tags) && w.tags.some((t) => t.toLowerCase().includes(term))) ||
           (w.example_es ?? "").toLowerCase().includes(term)
         )
       )

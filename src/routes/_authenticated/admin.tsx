@@ -55,7 +55,8 @@ function AdminPage() {
       try {
         // 1. Try RPC function get_registered_users first
         const { data: rpcData, error: rpcError } = await supabase.rpc(
-          "get_registered_users" as unknown as "get_registered_users",
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          "get_registered_users" as any,
         );
         if (!rpcError && rpcData && Array.isArray(rpcData) && rpcData.length > 0) {
           return rpcData as Array<{
@@ -78,10 +79,12 @@ function AdminPage() {
 
       const { data: rolesData } = await db.from("user_roles").select("user_id, role");
       const adminSet = new Set(
-        (rolesData ?? []).filter((r) => r.role === "admin").map((r) => r.user_id),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (rolesData ?? []).filter((r: any) => r.role === "admin").map((r: any) => r.user_id),
       );
 
-      return (profilesData ?? []).map((p) => ({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return (profilesData ?? []).map((p: any) => ({
         id: p.id,
         email: null,
         display_name: p.display_name,
@@ -182,7 +185,8 @@ function AdminPage() {
           {!users.isLoading && (users.data ?? []).length === 0 && (
             <li className="px-5 py-6 text-sm text-muted-foreground">No registered users found.</li>
           )}
-          {(users.data ?? []).map((u) => (
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+          {(users.data ?? []).map((u: any) => (
             <li key={u.id} className="flex items-center justify-between px-5 py-3 text-sm">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 font-medium text-foreground">

@@ -148,10 +148,10 @@ export function WordDetail({
         )}
 
         {(word.synonyms ?? []).length > 0 && (
-          <Field label="Synonyms" value={word.synonyms.join(", ")} />
+          <Field label="Synonyms" value={(word.synonyms ?? []).join(", ")} />
         )}
         {(word.antonyms ?? []).length > 0 && (
-          <Field label="Antonyms" value={word.antonyms.join(", ")} />
+          <Field label="Antonyms" value={(word.antonyms ?? []).join(", ")} />
         )}
         {word.notes && (
           <div className="mt-6">

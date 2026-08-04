@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { db } from "@/lib/db";
 import { enrichSpanishWord } from "@/lib/ai.functions";
 import { getNormalizedKey, normalizeSpanishHeadword } from "@/lib/utils";
+import { ArrowLeft, Sparkles } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/vocabulary/import")({
   head: () => ({
@@ -115,8 +116,8 @@ function ImportPage() {
     if (error) return toast.error(error.message);
     toast.success(
       `Imported ${toInsert.length}${enrichedCount ? ` (${enrichedCount} enriched)` : ""}${
-        spans.length - toInsert.length > 0
-          ? ` · ${spans.length - toInsert.length} duplicates skipped`
+        parsed.length - toInsert.length > 0
+          ? ` · ${parsed.length - toInsert.length} duplicates skipped`
           : ""
       }`,
     );
