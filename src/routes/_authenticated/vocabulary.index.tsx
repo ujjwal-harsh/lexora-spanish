@@ -450,10 +450,10 @@ function VocabPage() {
                     <span className="font-display text-lg italic">{w.spanish}</span>
                     <span className="truncate text-sm text-muted-foreground">— {w.english}</span>
                   </div>
-                  {(w.example_es || w.tags.length > 0) && (
+                  {(w.example_es || (Array.isArray(w.tags) && w.tags.length > 0)) && (
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                       {w.example_es && <span className="truncate italic">"{w.example_es}"</span>}
-                      {w.tags.map((t) => (
+                      {(w.tags ?? []).map((t) => (
                         <span
                           key={t}
                           className="rounded-full border border-border px-2 py-0.5 text-[10px]"

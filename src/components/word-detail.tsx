@@ -147,15 +147,19 @@ export function WordDetail({
           </div>
         )}
 
-        {word.synonyms.length > 0 && <Field label="Synonyms" value={word.synonyms.join(", ")} />}
-        {word.antonyms.length > 0 && <Field label="Antonyms" value={word.antonyms.join(", ")} />}
+        {(word.synonyms ?? []).length > 0 && (
+          <Field label="Synonyms" value={word.synonyms.join(", ")} />
+        )}
+        {(word.antonyms ?? []).length > 0 && (
+          <Field label="Antonyms" value={word.antonyms.join(", ")} />
+        )}
         {word.notes && (
           <div className="mt-6">
             <Field label="Notes" value={word.notes} />
           </div>
         )}
 
-        {word.tags.length > 0 && (
+        {Array.isArray(word.tags) && word.tags.length > 0 && (
           <div className="mt-6 flex flex-wrap gap-2">
             {word.tags.map((t) => (
               <span key={t} className="rounded-full border border-border px-2 py-0.5 text-[10px]">
