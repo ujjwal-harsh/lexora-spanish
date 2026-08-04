@@ -38,7 +38,7 @@ async function loadDashboard() {
         .eq("user_id", uid)
         .order("due_at", { ascending: true })
         .limit(5),
-      db.from("words").select("id", { count: "exact", head: true }).eq("user_id", uid),
+      db.from("words").select("id", { count: "exact", head: true }),
       db
         .from("cards")
         .select("id", { count: "exact", head: true })
