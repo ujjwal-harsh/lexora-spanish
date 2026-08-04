@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { db, type CardWithWord } from "@/lib/db";
 import { nextReview, humanInterval, type Grade } from "@/lib/srs";
 import { useHotkeys } from "@/hooks/use-hotkeys";
-import { ArrowLeft, Sparkles, Volume2, RotateCcw, VolumeX } from "lucide-react";
+import { ArrowLeft, Sparkles, Volume2, VolumeX } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/review")({
   head: () => ({
@@ -38,7 +38,7 @@ function ReviewPage() {
   const [startTs, setStartTs] = useState<number>(Date.now());
   const [autoSpeak, setAutoSpeak] = useState(false);
 
-  // Swipe gesture state
+  // Touch & Swipe gesture state
   const [touchStart, setTouchStart] = useState<{ x: number; y: number } | null>(null);
   const [touchDelta, setTouchDelta] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const cardRef = useRef<HTMLDivElement>(null);
@@ -70,7 +70,7 @@ function ReviewPage() {
       try {
         navigator.vibrate(25);
       } catch (_e) {
-        // ignore fallback
+        // ignore
       }
     }
   };
@@ -83,7 +83,7 @@ function ReviewPage() {
       utter.lang = "es-ES";
       window.speechSynthesis.speak(utter);
     } catch (_e) {
-      // ignore fallback
+      // ignore
     }
   };
 
@@ -152,26 +152,30 @@ function ReviewPage() {
     }
   };
 
-  // Keyboard shortcuts
+  // Keyboard shortcuts (Desktop & Mobile Keyboard)
   useHotkeys(
     {
       " ": (e) => {
         e.preventDefault();
         handleReveal();
       },
-      "1": () => grade(0),
-      "2": () => grade(1),
-      "3": () => grade(2),
-      "4": () => grade(3),
       Enter: (e) => {
         e.preventDefault();
         handleReveal();
       },
+      "1": () => grade(0),
+      ArrowLeft: () => grade(0),
+      "2": () => grade(1),
+      ArrowDown: () => grade(1),
+      "3": () => grade(2),
+      ArrowRight: () => grade(2),
+      "4": () => grade(3),
+      ArrowUp: () => grade(3),
     },
     [current, revealed],
   );
 
-  // Touch Swipe Handlers for mobile
+  // Touch Swipe Handlers for mobile & trackpad drag
   const handleTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length === 1) {
       setTouchStart({ x: e.touches[0].clientX, y: e.touches[0].clientY });
@@ -196,18 +200,14 @@ function ReviewPage() {
         handleReveal();
       }
     } else {
-      // Swiping when answer is revealed
       if (absX > 75 && absX > absY) {
         if (x < 0) {
-          // Swipe Left -> Again (Grade 0)
-          grade(0);
+          grade(0); // Swipe Left -> Again
         } else {
-          // Swipe Right -> Good (Grade 2)
-          grade(2);
+          grade(2); // Swipe Right -> Good
         }
       } else if (y < -75 && absY > absX) {
-        // Swipe Up -> Hard (Grade 1)
-        grade(1);
+        grade(1); // Swipe Up -> Hard
       }
     }
 
@@ -247,13 +247,12 @@ function ReviewPage() {
 
   const pct = total > 0 ? Math.round((index / total) * 100) : 0;
 
-  // Visual swipe indicator hint
   const swipeHint =
     touchDelta.x < -40 ? "Again" : touchDelta.x > 40 ? "Good" : touchDelta.y < -40 ? "Hard" : null;
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-4rem)] max-w-3xl flex-col px-4 py-4 md:min-h-dvh md:px-6 md:py-10">
-      {/* Header bar */}
+      {/* Top Bar */}
       <div className="flex items-center justify-between gap-4">
         <Link
           to="/dashboard"
@@ -282,96 +281,121 @@ function ReviewPage() {
           <span className="hidden sm:inline">Auto-audio</span>
         </button>
 
-        <span className="text-xs text-muted-foreground tabular-nums font-mono">
+        <span className="text-xs font-mono text-muted-foreground tabular-nums">
           {index + 1}/{total}
         </span>
       </div>
 
-      {/* Main Flashcard Container (Tappable & Swipable) */}
-      <div
-        ref={cardRef}
-        onClick={handleReveal}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-        style={{
-          transform:
-            touchDelta.x || touchDelta.y
-              ? `translate(${touchDelta.x * 0.4}px, ${touchDelta.y * 0.4}px) rotate(${touchDelta.x * 0.03}deg)`
-              : "none",
-          transition: touchStart ? "none" : "transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
-        }}
-        className={`relative my-auto flex min-h-[360px] w-full flex-col items-center justify-center rounded-2xl border border-border bg-card p-6 text-center shadow-lg transition-colors select-none active:scale-[0.995] md:min-h-[420px] ${
-          !revealed ? "cursor-pointer hover:border-border-strong" : ""
-        }`}
-      >
-        {/* Swipe visual feedback overlay */}
-        {swipeHint && revealed && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-2xl bg-background/60 backdrop-blur-xs">
-            <span
-              className={`rounded-full px-6 py-2.5 font-display text-xl font-semibold shadow-xl ${
-                swipeHint === "Again"
-                  ? "bg-destructive text-destructive-foreground"
-                  : swipeHint === "Good"
-                    ? "bg-emerald-600 text-white"
-                    : "bg-amber-600 text-white"
-              }`}
-            >
-              {swipeHint}
-            </span>
-          </div>
-        )}
-
-        <p className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">
-          {current!.direction === "es_en" ? "Spanish → English" : "English → Spanish"}
-        </p>
-
-        <h1 className="mt-6 font-display text-5xl font-normal leading-tight md:text-7xl">
-          <span className="italic">{promptText}</span>
-        </h1>
-
-        {current!.direction === "es_en" && current!.word.ipa && (
-          <p className="mt-3 font-mono text-sm text-muted-foreground">/{current!.word.ipa}/</p>
-        )}
-
-        <div className="mt-4 flex items-center gap-2">
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              speak();
-            }}
-            className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-elevated px-4 py-2 text-xs font-medium transition hover:border-border-strong active:scale-95"
-          >
-            <Volume2 className="h-4 w-4 text-accent" /> Listen
-          </button>
-        </div>
-
-        {!revealed ? (
-          <div className="mt-12 w-full max-w-sm">
-            <div className="w-full rounded-xl bg-primary/10 border border-primary/20 py-3.5 text-center text-sm font-medium text-primary shadow-sm">
-              Tap card anywhere to reveal
+      {/* 3D Flip Flashcard */}
+      <div className="perspective-1000 my-auto min-h-[380px] w-full py-4 md:min-h-[440px]">
+        <div
+          ref={cardRef}
+          onClick={handleReveal}
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+          style={{
+            transform:
+              touchDelta.x || touchDelta.y
+                ? `translate(${touchDelta.x * 0.4}px, ${touchDelta.y * 0.4}px) rotate(${
+                    touchDelta.x * 0.03
+                  }deg) ${revealed ? "rotateY(180deg)" : ""}`
+                : revealed
+                  ? "rotateY(180deg)"
+                  : "rotateY(0deg)",
+            transition: touchStart ? "none" : "transform 0.5s cubic-bezier(0.4, 0, 0.2, 1)",
+          }}
+          className="transform-style-3d relative min-h-[380px] w-full cursor-pointer select-none rounded-2xl border border-border bg-card shadow-2xl transition-colors hover:border-border-strong md:min-h-[440px]"
+        >
+          {/* Visual Touch Swipe Overlay */}
+          {swipeHint && revealed && (
+            <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center rounded-2xl bg-background/60 backdrop-blur-xs">
+              <span
+                className={`rounded-full px-6 py-2.5 font-display text-xl font-semibold shadow-xl ${
+                  swipeHint === "Again"
+                    ? "bg-destructive text-destructive-foreground"
+                    : swipeHint === "Good"
+                      ? "bg-emerald-600 text-white"
+                      : "bg-amber-600 text-white"
+                }`}
+              >
+                {swipeHint}
+              </span>
             </div>
-            <p className="mt-2 text-[11px] text-muted-foreground">
-              Or press <span className="kbd">Space</span> / <span className="kbd">Enter</span>
+          )}
+
+          {/* FRONT SIDE (PROMPT) */}
+          <div className="backface-hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center md:p-10">
+            <p className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
+              {current!.direction === "es_en" ? "Spanish → English" : "English → Spanish"}
             </p>
-          </div>
-        ) : (
-          <div className="mt-8 w-full border-t border-border pt-6 animate-in fade-in duration-200">
-            <p className="font-display text-3xl font-medium text-foreground">{answerText}</p>
-            {current!.word.example_es && (
-              <p className="mx-auto mt-4 max-w-lg text-sm italic text-muted-foreground">
-                "{current!.word.example_es}"
+
+            <h1 className="mt-6 font-display text-5xl font-normal leading-tight md:text-7xl">
+              <span className="italic">{promptText}</span>
+            </h1>
+
+            {current!.direction === "es_en" && current!.word.ipa && (
+              <p className="mt-3 font-mono text-sm text-muted-foreground">/{current!.word.ipa}/</p>
+            )}
+
+            <div className="mt-6 flex items-center gap-2">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  speak();
+                }}
+                className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-elevated px-4 py-2 text-xs font-medium transition hover:border-border-strong active:scale-95"
+              >
+                <Volume2 className="h-4 w-4 text-accent" /> Listen
+              </button>
+            </div>
+
+            <div className="mt-12 w-full max-w-sm">
+              <div className="w-full rounded-xl border border-primary/20 bg-primary/10 py-3.5 text-center text-sm font-medium text-primary shadow-sm transition group-hover:bg-primary/15">
+                Click or tap card to flip
+              </div>
+              <p className="mt-2 text.xs text-muted-foreground">
+                Press <span className="kbd">Space</span> or <span className="kbd">Enter</span>
               </p>
-            )}
-            {current!.word.example_en && (
-              <p className="mt-1 text-xs text-muted-foreground">{current!.word.example_en}</p>
-            )}
+            </div>
           </div>
-        )}
+
+          {/* BACK SIDE (ANSWER) */}
+          <div className="backface-hidden rotate-y-180 absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-card p-6 text-center md:p-10">
+            <p className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
+              {current!.direction === "es_en" ? "English Meaning" : "Spanish Word"}
+            </p>
+
+            <p className="mt-4 font-display text-4xl font-normal text-foreground md:text-5xl">
+              {answerText}
+            </p>
+
+            {current!.word.example_es && (
+              <div className="mt-6 max-w-lg rounded-xl border border-border/60 bg-surface-elevated/50 p-4 text-center">
+                <p className="text-sm italic text-foreground">"{current!.word.example_es}"</p>
+                {current!.word.example_en && (
+                  <p className="mt-1.5 text-xs text-muted-foreground">{current!.word.example_en}</p>
+                )}
+              </div>
+            )}
+
+            <div className="mt-4 flex items-center gap-2">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  speak();
+                }}
+                className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-elevated px-4 py-2 text-xs font-medium transition hover:border-border-strong active:scale-95"
+              >
+                <Volume2 className="h-4 w-4 text-accent" /> Pronounce
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Touch-Friendly Bottom Action Bar (Fixed at Bottom on Mobile) */}
-      <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-border/80 bg-background/95 p-3 backdrop-blur-md pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:relative md:bottom-auto md:border-none md:bg-transparent md:p-0 md:pb-0">
+      {/* Grade Action Bar (Desktop + Fixed Mobile Bottom Bar) */}
+      <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-border/80 bg-background/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-md md:relative md:bottom-auto md:border-none md:bg-transparent md:p-0 md:pb-0">
         {!revealed ? (
           <button
             onClick={handleReveal}
@@ -380,11 +404,12 @@ function ReviewPage() {
             Reveal Answer
           </button>
         ) : (
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-4 gap-2 md:gap-3">
             <GradeBtn
               label="Again"
               hint="<1m"
               shortcut="1"
+              arrowKey="←"
               tone="grade-again"
               onClick={() => grade(0)}
             />
@@ -392,6 +417,7 @@ function ReviewPage() {
               label="Hard"
               hint={humanInterval(Math.max(1, Math.round(current!.interval_days * 1.2)))}
               shortcut="2"
+              arrowKey="↓"
               tone="grade-hard"
               onClick={() => grade(1)}
             />
@@ -401,6 +427,7 @@ function ReviewPage() {
                 Math.max(1, Math.round((current!.interval_days || 1) * Number(current!.ease))),
               )}
               shortcut="3"
+              arrowKey="→"
               tone="grade-good"
               onClick={() => grade(2)}
             />
@@ -413,6 +440,7 @@ function ReviewPage() {
                 ),
               )}
               shortcut="4"
+              arrowKey="↑"
               tone="grade-easy"
               onClick={() => grade(3)}
             />
@@ -420,7 +448,7 @@ function ReviewPage() {
         )}
       </div>
 
-      {/* Spacer for mobile fixed bottom bar */}
+      {/* Mobile Spacer */}
       <div className="h-20 shrink-0 md:hidden" />
     </div>
   );
@@ -430,27 +458,32 @@ function GradeBtn({
   label,
   hint,
   shortcut,
+  arrowKey,
   tone,
   onClick,
 }: {
   label: string;
   hint: string;
   shortcut: string;
+  arrowKey: string;
   tone: string;
   onClick: () => void;
 }) {
   return (
     <button
       onClick={onClick}
-      className="group flex flex-col items-center justify-center rounded-xl border border-border bg-surface-elevated py-3 px-2 text-center transition hover:border-border-strong active:scale-95 active:bg-secondary/60"
+      className="group flex flex-col items-center justify-center rounded-xl border border-border bg-surface-elevated py-3 px-2 text-center transition hover:border-border-strong hover:bg-secondary/40 active:scale-95"
     >
       <span className={`text-sm font-semibold text-${tone}`} style={{ color: `var(--${tone})` }}>
         {label}
       </span>
-      <span className="mt-0.5 text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+      <span className="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
         {hint}
       </span>
-      <span className="kbd mt-1.5 hidden text-[10px] md:inline-block">{shortcut}</span>
+      <div className="mt-1.5 hidden items-center gap-1 md:flex">
+        <span className="kbd text-[10px]">{shortcut}</span>
+        <span className="kbd text-[10px]">{arrowKey}</span>
+      </div>
     </button>
   );
 }
