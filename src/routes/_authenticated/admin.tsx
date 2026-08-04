@@ -91,34 +91,16 @@ function AdminPage() {
     toast.success(approve ? "Approved" : "Rejected");
   };
 
-  const claimAdmin = async () => {
-    const { data: u } = await supabase.auth.getUser();
-    if (!u.user) return toast.error("Not signed in");
-    const { error } = await db.from("user_roles").insert({
-      user_id: u.user.id,
-      role: "admin",
-    });
-    if (error && !error.message.includes("duplicate")) return toast.error(error.message);
-    toast.success("Granted Admin Role!");
-    setIsAdmin(true);
-  };
-
   if (isAdmin === null)
     return <div className="p-10 text-sm text-muted-foreground">Checking access…</div>;
   if (!isAdmin) {
     return (
       <div className="mx-auto max-w-lg px-6 py-24 text-center">
         <Shield className="mx-auto h-8 w-8 text-muted-foreground" />
-        <h1 className="mt-4 font-display text-3xl">Admin Access</h1>
+        <h1 className="mt-4 font-display text-3xl">Admins only</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          You are signed in. Click below to grant yourself Admin privileges for this workspace.
+          This section is restricted to workspace administrators.
         </p>
-        <button
-          onClick={claimAdmin}
-          className="mt-6 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90"
-        >
-          Grant Myself Admin Role
-        </button>
       </div>
     );
   }
