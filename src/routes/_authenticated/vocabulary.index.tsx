@@ -81,16 +81,23 @@ function VocabPage() {
     })();
   }, [uid]);
 
+  const isMissingDetails = (w: WordRow) => {
+    const hasExample = !!w.example_es && w.example_es.trim().length > 0;
+    const hasIpa = !!w.ipa && w.ipa.trim().length > 0;
+    const hasPos = !!w.part_of_speech && w.part_of_speech !== "other";
+    const isNounOrUnclassified =
+      !w.part_of_speech || w.part_of_speech === "noun" || w.part_of_speech === "other";
+    const hasGender = !isNounOrUnclassified || (!!w.gender && w.gender !== "none");
+
+    return !hasExample || !hasIpa || !hasPos || !hasGender;
+  };
+
   const missingCount = useMemo(() => {
-    return words.filter(
-      (w) => !w.example_es || w.part_of_speech === "other" || !w.ipa || w.gender === "none",
-    ).length;
+    return words.filter(isMissingDetails).length;
   }, [words]);
 
   const handleEnrichAllMissing = async () => {
-    const targets = words.filter(
-      (w) => !w.example_es || w.part_of_speech === "other" || !w.ipa || w.gender === "none",
-    );
+    const targets = words.filter(isMissingDetails);
     if (targets.length === 0) {
       return toast.info("All words already have rich details!");
     }
