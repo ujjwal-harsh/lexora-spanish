@@ -157,11 +157,11 @@ function Dashboard() {
           <div className="flex items-center justify-between border-b border-border px-5 py-3">
             <h2 className="font-display text-lg">Today's goal</h2>
             <span className="text-xs text-muted-foreground">
-              {data?.todayCount ?? 0} / {data?.profile?.daily_goal ?? 20}
+              {data?.todayCount ?? 0} / {data?.profile?.daily_goal ?? 600}
             </span>
           </div>
           <div className="px-5 py-6">
-            <Progress value={data?.todayCount ?? 0} max={data?.profile?.daily_goal ?? 20} />
+            <Progress value={data?.todayCount ?? 0} max={data?.profile?.daily_goal ?? 600} />
             <p className="mt-4 text-sm text-muted-foreground">
               {data && data.dueTodayCount === 0
                 ? "Nothing due — a good moment to add fresh vocabulary."

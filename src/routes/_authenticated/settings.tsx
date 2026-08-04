@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_authenticated/settings")({
 function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const [displayName, setDisplayName] = useState("");
-  const [dailyGoal, setDailyGoal] = useState(20);
+  const [dailyGoal, setDailyGoal] = useState(600);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -24,7 +24,7 @@ function SettingsPage() {
       const { data } = await db.from("profiles").select("*").eq("id", u.user.id).maybeSingle();
       if (data) {
         setDisplayName(data.display_name ?? "");
-        setDailyGoal(data.daily_goal ?? 20);
+        setDailyGoal(data.daily_goal ?? 600);
       }
     })();
   }, []);
