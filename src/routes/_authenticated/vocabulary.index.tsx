@@ -62,10 +62,24 @@ function VocabPage() {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [enrichingBatch, setEnrichingBatch] = useState(false);
   const [batchProgress, setBatchProgress] = useState<{ current: number; total: number } | null>(
     null,
   );
+
+  useEffect(() => {
+    (async () => {
+      if (!uid) return;
+      const { data } = await db
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", uid)
+        .eq("role", "admin")
+        .maybeSingle();
+      if (data) setIsAdmin(true);
+    })();
+  }, [uid]);
 
   const missingCount = useMemo(() => {
     return words.filter(
@@ -327,36 +341,40 @@ function VocabPage() {
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            disabled={cleaning || enrichingBatch}
-            onClick={handleCleanAndDeduplicate}
-            className="inline-flex items-center gap-2 rounded-md border border-border bg-surface-elevated px-4 py-2 text-sm font-medium transition hover:border-border-strong disabled:opacity-50"
-            title="Scan dictionary, delete duplicate entries, and normalize slash headwords"
-          >
-            {cleaning ? (
-              <RefreshCw className="h-4 w-4 animate-spin" />
-            ) : (
-              <Trash2 className="h-4 w-4 text-destructive" />
-            )}
-            <span>{cleaning ? "Cleaning…" : "Clean & Deduplicate"}</span>
-          </button>
-          <button
-            disabled={enrichingBatch || cleaning}
-            onClick={handleEnrichAllMissing}
-            className="inline-flex items-center gap-2 rounded-md border border-accent/40 bg-accent/10 px-4 py-2 text-sm font-medium text-accent transition hover:bg-accent/20 disabled:opacity-50"
-            title="Automatically fetch IPA, part of speech, gender, and example sentences for words missing details"
-          >
-            {enrichingBatch ? (
-              <RefreshCw className="h-4 w-4 animate-spin" />
-            ) : (
-              <Sparkles className="h-4 w-4" />
-            )}
-            <span>
-              {enrichingBatch
-                ? `Enriching (${batchProgress?.current}/${batchProgress?.total})…`
-                : `Enrich missing details${missingCount > 0 ? ` (${missingCount})` : ""}`}
-            </span>
-          </button>
+          {isAdmin && (
+            <>
+              <button
+                disabled={cleaning || enrichingBatch}
+                onClick={handleCleanAndDeduplicate}
+                className="inline-flex items-center gap-2 rounded-md border border-border bg-surface-elevated px-4 py-2 text-sm font-medium transition hover:border-border-strong disabled:opacity-50"
+                title="Scan dictionary, delete duplicate entries, and normalize slash headwords"
+              >
+                {cleaning ? (
+                  <RefreshCw className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                )}
+                <span>{cleaning ? "Cleaning…" : "Clean & Deduplicate"}</span>
+              </button>
+              <button
+                disabled={enrichingBatch || cleaning}
+                onClick={handleEnrichAllMissing}
+                className="inline-flex items-center gap-2 rounded-md border border-accent/40 bg-accent/10 px-4 py-2 text-sm font-medium text-accent transition hover:bg-accent/20 disabled:opacity-50"
+                title="Automatically fetch IPA, part of speech, gender, and example sentences for words missing details"
+              >
+                {enrichingBatch ? (
+                  <RefreshCw className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Sparkles className="h-4 w-4" />
+                )}
+                <span>
+                  {enrichingBatch
+                    ? `Enriching (${batchProgress?.current}/${batchProgress?.total})…`
+                    : `Enrich missing details${missingCount > 0 ? ` (${missingCount})` : ""}`}
+                </span>
+              </button>
+            </>
+          )}
           <Link
             to="/vocabulary/new"
             className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
@@ -442,7 +460,7 @@ function VocabPage() {
                 <div className="hidden shrink-0 text-[11px] uppercase tracking-widest text-muted-foreground md:block">
                   {w.part_of_speech}
                 </div>
-                {w.user_id === uid ? (
+                {w.user_id === uid || isAdmin ? (
                   <button
                     onClick={() => remove(w)}
                     className="shrink-0 text-muted-foreground/50 hover:text-destructive"
