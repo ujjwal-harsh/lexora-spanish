@@ -54,10 +54,14 @@ function AdminPage() {
     queryFn: async () => {
       try {
         // 1. Try RPC function get_registered_users first
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const { data: rpcData, error: rpcError } = await supabase.rpc(
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           "get_registered_users" as any,
         );
+        if (rpcError) {
+          console.error("get_registered_users RPC error:", rpcError);
+        }
         if (!rpcError && rpcData && Array.isArray(rpcData) && rpcData.length > 0) {
           return rpcData as Array<{
             id: string;
