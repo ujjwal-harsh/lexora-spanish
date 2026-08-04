@@ -11,9 +11,9 @@ export const Route = createFileRoute("/_authenticated/vocabulary/")({
   head: () => ({
     meta: [
       { title: "Vocabulary — Lexora" },
-      { name: "description", content: "Manage your personal Spanish vocabulary library in Lexora." },
+      { name: "description", content: "Browse the shared Spanish vocabulary dictionary in Lexora." },
       { property: "og:title", content: "Vocabulary — Lexora" },
-      { property: "og:description", content: "Manage your personal Spanish vocabulary library in Lexora." },
+      { property: "og:description", content: "Browse the shared Spanish vocabulary dictionary in Lexora." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -22,23 +22,23 @@ export const Route = createFileRoute("/_authenticated/vocabulary/")({
   component: VocabPage,
 });
 
-type Filter = "all" | "favorites" | "needs_review" | "mastered" | "recent";
+type Filter = "all" | "mine" | "favorites" | "recent";
 
-async function loadWords(): Promise<WordRow[]> {
+async function loadWords(): Promise<{ words: WordRow[]; uid: string | null }> {
   const { data: u } = await supabase.auth.getUser();
-  if (!u.user) return [];
   const { data } = await db
     .from("words")
     .select("*")
-    .eq("user_id", u.user.id)
     .order("created_at", { ascending: false })
-    .limit(500);
-  return (data ?? []) as WordRow[];
+    .limit(1000);
+  return { words: (data ?? []) as WordRow[], uid: u.user?.id ?? null };
 }
 
 function VocabPage() {
   const qc = useQueryClient();
-  const { data: words = [], isLoading } = useQuery({ queryKey: ["words"], queryFn: loadWords });
+  const { data, isLoading } = useQuery({ queryKey: ["words"], queryFn: loadWords });
+  const words = data?.words ?? [];
+  const uid = data?.uid ?? null;
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
 
@@ -55,6 +55,7 @@ function VocabPage() {
         )
       )
         return false;
+      if (filter === "mine" && w.user_id !== uid) return false;
       if (filter === "favorites" && !w.favorite) return false;
       if (filter === "recent") {
         const days = (Date.now() - new Date(w.created_at).getTime()) / 86400000;
@@ -62,7 +63,7 @@ function VocabPage() {
       }
       return true;
     });
-  }, [words, q, filter]);
+  }, [words, q, filter, uid]);
 
   useHotkeys(
     {
@@ -91,7 +92,7 @@ function VocabPage() {
     <div className="mx-auto max-w-6xl px-6 py-10 md:px-10">
       <header className="flex flex-wrap items-baseline justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-widest text-muted-foreground">Your vocabulary</p>
+          <p className="text-xs uppercase tracking-widest text-muted-foreground">Shared dictionary</p>
           <h1 className="mt-2 font-display text-4xl">
             {words.length} <span className="text-muted-foreground">words</span>
           </h1>
@@ -125,7 +126,7 @@ function VocabPage() {
           <span className="kbd absolute right-2 top-1/2 -translate-y-1/2">/</span>
         </div>
         <div className="flex gap-1 rounded-md border border-border bg-surface-elevated p-0.5">
-          {(["all", "favorites", "recent"] as Filter[]).map((f) => (
+          {(["all", "mine", "favorites", "recent"] as Filter[]).map((f) => (
             <button
               key={f}
               onClick={() => setFilter(f)}
@@ -149,6 +150,7 @@ function VocabPage() {
             {filtered.map((w) => (
               <li key={w.id} className="flex items-center gap-4 px-5 py-3 hover:bg-surface">
                 <button
+                  disabled={w.user_id !== uid}
                   onClick={() => toggleFav(w)}
                   className={`shrink-0 ${
                     w.favorite ? "text-accent" : "text-muted-foreground/50 hover:text-muted-foreground"
@@ -176,13 +178,19 @@ function VocabPage() {
                 <div className="hidden shrink-0 text-[11px] uppercase tracking-widest text-muted-foreground md:block">
                   {w.part_of_speech}
                 </div>
-                <button
-                  onClick={() => remove(w)}
-                  className="shrink-0 text-muted-foreground/50 hover:text-destructive"
-                  aria-label="Delete word"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                {w.user_id === uid ? (
+                  <button
+                    onClick={() => remove(w)}
+                    className="shrink-0 text-muted-foreground/50 hover:text-destructive"
+                    aria-label="Delete word"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                ) : (
+                  <span className="shrink-0 text-[10px] uppercase tracking-widest text-muted-foreground">
+                    Shared
+                  </span>
+                )}
               </li>
             ))}
           </ul>
@@ -196,7 +204,7 @@ function EmptyState({ hasWords }: { hasWords: boolean }) {
   return (
     <div className="px-6 py-14 text-center">
       <p className="font-display text-2xl">
-        {hasWords ? "Nothing matches your search." : "Your library is empty."}
+        {hasWords ? "Nothing matches your search." : "The dictionary is empty."}
       </p>
       <p className="mt-2 text-sm text-muted-foreground">
         {hasWords ? "Try a different word or clear the filter." : "Add your first word to begin."}
