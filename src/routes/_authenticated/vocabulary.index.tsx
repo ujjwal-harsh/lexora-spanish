@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { db, type WordRow } from "@/lib/db";
 import { Plus, Upload, Star, Trash2, Search } from "lucide-react";
 import { useHotkeys } from "@/hooks/use-hotkeys";
+import { WordDetail } from "@/components/word-detail";
 
 export const Route = createFileRoute("/_authenticated/vocabulary/")({
   head: () => ({
@@ -41,6 +42,7 @@ function VocabPage() {
   const uid = data?.uid ?? null;
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const term = q.toLowerCase().trim();
@@ -159,7 +161,7 @@ function VocabPage() {
                 >
                   <Star className="h-4 w-4" fill={w.favorite ? "currentColor" : "none"} />
                 </button>
-                <div className="min-w-0 flex-1">
+                <button onClick={() => setOpenId(w.id)} className="min-w-0 flex-1 text-left">
                   <div className="flex items-baseline gap-3">
                     <span className="font-display text-lg italic">{w.spanish}</span>
                     <span className="truncate text-sm text-muted-foreground">— {w.english}</span>
@@ -174,7 +176,7 @@ function VocabPage() {
                       ))}
                     </div>
                   )}
-                </div>
+                </button>
                 <div className="hidden shrink-0 text-[11px] uppercase tracking-widest text-muted-foreground md:block">
                   {w.part_of_speech}
                 </div>
@@ -196,6 +198,15 @@ function VocabPage() {
           </ul>
         )}
       </div>
+
+      {openId && words.find((w) => w.id === openId) && (
+        <WordDetail
+          word={words.find((w) => w.id === openId)!}
+          isOwner={words.find((w) => w.id === openId)!.user_id === uid}
+          onToggleFavorite={() => toggleFav(words.find((w) => w.id === openId)!)}
+          onClose={() => setOpenId(null)}
+        />
+      )}
     </div>
   );
 }
