@@ -320,25 +320,23 @@ function VocabPage() {
             )}
             <span>{cleaning ? "Cleaning…" : "Clean & Deduplicate"}</span>
           </button>
-          {missingCount > 0 && (
-            <button
-              disabled={enrichingBatch}
-              onClick={handleEnrichAllMissing}
-              className="inline-flex items-center gap-2 rounded-md border border-accent/40 bg-accent/10 px-4 py-2 text-sm font-medium text-accent transition hover:bg-accent/20 disabled:opacity-50"
-              title="Automatically fetch IPA, part of speech, gender, and example sentences for words missing details"
-            >
-              {enrichingBatch ? (
-                <RefreshCw className="h-4 w-4 animate-spin" />
-              ) : (
-                <Sparkles className="h-4 w-4" />
-              )}
-              <span>
-                {enrichingBatch
-                  ? `Enriching (${batchProgress?.current}/${batchProgress?.total})…`
-                  : `Enrich ${missingCount} missing details`}
-              </span>
-            </button>
-          )}
+          <button
+            disabled={enrichingBatch || cleaning}
+            onClick={handleEnrichAllMissing}
+            className="inline-flex items-center gap-2 rounded-md border border-accent/40 bg-accent/10 px-4 py-2 text-sm font-medium text-accent transition hover:bg-accent/20 disabled:opacity-50"
+            title="Automatically fetch IPA, part of speech, gender, and example sentences for words missing details"
+          >
+            {enrichingBatch ? (
+              <RefreshCw className="h-4 w-4 animate-spin" />
+            ) : (
+              <Sparkles className="h-4 w-4" />
+            )}
+            <span>
+              {enrichingBatch
+                ? `Enriching (${batchProgress?.current}/${batchProgress?.total})…`
+                : `Enrich missing details${missingCount > 0 ? ` (${missingCount})` : ""}`}
+            </span>
+          </button>
           <Link
             to="/vocabulary/new"
             className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
