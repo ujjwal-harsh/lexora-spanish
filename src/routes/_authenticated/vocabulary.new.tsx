@@ -8,7 +8,9 @@ import { enrichSpanishWord } from "@/lib/ai.functions";
 import { Sparkles, ArrowLeft } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/vocabulary/new")({
-  head: () => ({ meta: [{ title: "Add a word — Lexora" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "Add a word — Lexora" }, { name: "robots", content: "noindex" }],
+  }),
   component: NewWord,
 });
 
@@ -108,8 +110,19 @@ function NewWord() {
 
       <form onSubmit={submit} className="mt-8 space-y-5">
         <div className="grid gap-3 md:grid-cols-2">
-          <Field label="Spanish" value={form.spanish} onChange={(v) => set("spanish", v)} placeholder="hola" autoFocus />
-          <Field label="English" value={form.english} onChange={(v) => set("english", v)} placeholder="hello" />
+          <Field
+            label="Spanish"
+            value={form.spanish}
+            onChange={(v) => set("spanish", v)}
+            placeholder="hola"
+            autoFocus
+          />
+          <Field
+            label="English"
+            value={form.english}
+            onChange={(v) => set("english", v)}
+            placeholder="hello"
+          />
         </div>
 
         <button
@@ -128,7 +141,19 @@ function NewWord() {
             label="Part of speech"
             value={form.part_of_speech}
             onChange={(v) => set("part_of_speech", v)}
-            options={["noun", "verb", "adjective", "adverb", "pronoun", "preposition", "conjunction", "interjection", "article", "phrase", "other"]}
+            options={[
+              "noun",
+              "verb",
+              "adjective",
+              "adverb",
+              "pronoun",
+              "preposition",
+              "conjunction",
+              "interjection",
+              "article",
+              "phrase",
+              "other",
+            ]}
           />
           <Select
             label="Gender"
@@ -138,11 +163,26 @@ function NewWord() {
           />
         </div>
 
-        <Field label="Example (Spanish)" value={form.example_es} onChange={(v) => set("example_es", v)} placeholder="Hola, ¿cómo estás?" />
-        <Field label="Example (English)" value={form.example_en} onChange={(v) => set("example_en", v)} placeholder="Hi, how are you?" />
+        <Field
+          label="Example (Spanish)"
+          value={form.example_es}
+          onChange={(v) => set("example_es", v)}
+          placeholder="Hola, ¿cómo estás?"
+        />
+        <Field
+          label="Example (English)"
+          value={form.example_en}
+          onChange={(v) => set("example_en", v)}
+          placeholder="Hi, how are you?"
+        />
 
         <div className="grid gap-3 md:grid-cols-2">
-          <Field label="Tags (comma separated)" value={form.tags} onChange={(v) => set("tags", v)} placeholder="greetings, basics" />
+          <Field
+            label="Tags (comma separated)"
+            value={form.tags}
+            onChange={(v) => set("tags", v)}
+            placeholder="greetings, basics"
+          />
           <Select
             label="Difficulty"
             value={form.difficulty}

@@ -1,12 +1,5 @@
 import { Command } from "cmdk";
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
   BookOpen,
@@ -107,17 +100,36 @@ function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: boolean
               Nothing found.
             </Command.Empty>
 
-            <Command.Group heading="Navigate" className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-muted-foreground">
-              <Item icon={<LayoutDashboard className="h-4 w-4" />} onSelect={() => go("/dashboard")} shortcut="G D">
+            <Command.Group
+              heading="Navigate"
+              className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-muted-foreground"
+            >
+              <Item
+                icon={<LayoutDashboard className="h-4 w-4" />}
+                onSelect={() => go("/dashboard")}
+                shortcut="G D"
+              >
                 Dashboard
               </Item>
-              <Item icon={<Sparkles className="h-4 w-4" />} onSelect={() => go("/review")} shortcut="G R">
+              <Item
+                icon={<Sparkles className="h-4 w-4" />}
+                onSelect={() => go("/review")}
+                shortcut="G R"
+              >
                 Start review session
               </Item>
-              <Item icon={<BookOpen className="h-4 w-4" />} onSelect={() => go("/vocabulary")} shortcut="G V">
+              <Item
+                icon={<BookOpen className="h-4 w-4" />}
+                onSelect={() => go("/vocabulary")}
+                shortcut="G V"
+              >
                 Vocabulary
               </Item>
-              <Item icon={<BarChart3 className="h-4 w-4" />} onSelect={() => go("/stats")} shortcut="G S">
+              <Item
+                icon={<BarChart3 className="h-4 w-4" />}
+                onSelect={() => go("/stats")}
+                shortcut="G S"
+              >
                 Statistics
               </Item>
               <Item icon={<Shield className="h-4 w-4" />} onSelect={() => go("/admin")}>
@@ -128,8 +140,15 @@ function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: boolean
               </Item>
             </Command.Group>
 
-            <Command.Group heading="Create" className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-muted-foreground">
-              <Item icon={<Plus className="h-4 w-4" />} onSelect={() => go("/vocabulary/new")} shortcut="A">
+            <Command.Group
+              heading="Create"
+              className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-muted-foreground"
+            >
+              <Item
+                icon={<Plus className="h-4 w-4" />}
+                onSelect={() => go("/vocabulary/new")}
+                shortcut="A"
+              >
                 Add a word
               </Item>
               <Item icon={<Plus className="h-4 w-4" />} onSelect={() => go("/vocabulary/import")}>
@@ -137,20 +156,46 @@ function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: boolean
               </Item>
             </Command.Group>
 
-            <Command.Group heading="Appearance" className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-muted-foreground">
-              <Item icon={<Sun className="h-4 w-4" />} onSelect={() => { setTheme("light"); setOpen(false); }}>
+            <Command.Group
+              heading="Appearance"
+              className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-muted-foreground"
+            >
+              <Item
+                icon={<Sun className="h-4 w-4" />}
+                onSelect={() => {
+                  setTheme("light");
+                  setOpen(false);
+                }}
+              >
                 Light theme
               </Item>
-              <Item icon={<Moon className="h-4 w-4" />} onSelect={() => { setTheme("dark"); setOpen(false); }}>
+              <Item
+                icon={<Moon className="h-4 w-4" />}
+                onSelect={() => {
+                  setTheme("dark");
+                  setOpen(false);
+                }}
+              >
                 Dark theme
               </Item>
-              <Item icon={<Monitor className="h-4 w-4" />} onSelect={() => { setTheme("system"); setOpen(false); }}>
+              <Item
+                icon={<Monitor className="h-4 w-4" />}
+                onSelect={() => {
+                  setTheme("system");
+                  setOpen(false);
+                }}
+              >
                 System theme
               </Item>
             </Command.Group>
 
-            <Command.Group heading="Account" className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-muted-foreground">
-              <Item icon={<LogOut className="h-4 w-4" />} onSelect={signOut}>Sign out</Item>
+            <Command.Group
+              heading="Account"
+              className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-muted-foreground"
+            >
+              <Item icon={<LogOut className="h-4 w-4" />} onSelect={signOut}>
+                Sign out
+              </Item>
             </Command.Group>
           </Command.List>
         </Command>

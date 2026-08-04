@@ -21,7 +21,11 @@ async function loadStats() {
     .order("reviewed_at", { ascending: false })
     .limit(2000);
 
-  const rows = (reviews ?? []) as Array<{ grade: number; reviewed_at: string; card: { word: { spanish: string; english: string } | null } | null }>;
+  const rows = (reviews ?? []) as Array<{
+    grade: number;
+    reviewed_at: string;
+    card: { word: { spanish: string; english: string } | null } | null;
+  }>;
   const byDay = new Map<string, { total: number; good: number }>();
   for (const r of rows) {
     const day = r.reviewed_at.slice(0, 10);
@@ -38,7 +42,9 @@ async function loadStats() {
   }
 
   const totalReviews = rows.length;
-  const retention = totalReviews ? Math.round((rows.filter((r) => r.grade >= 2).length / totalReviews) * 100) : 0;
+  const retention = totalReviews
+    ? Math.round((rows.filter((r) => r.grade >= 2).length / totalReviews) * 100)
+    : 0;
   const avgPerActive = (() => {
     const active = days.filter((d) => d.total > 0);
     return active.length ? Math.round(rows.length / active.length) : 0;
@@ -85,7 +91,11 @@ function StatsPage() {
               <div
                 key={d.day}
                 className="flex-1 rounded-sm bg-accent/70 hover:bg-accent"
-                style={{ height: `${h}%`, minHeight: d.total > 0 ? "3px" : "1px", opacity: d.total === 0 ? 0.15 : 1 }}
+                style={{
+                  height: `${h}%`,
+                  minHeight: d.total > 0 ? "3px" : "1px",
+                  opacity: d.total === 0 ? 0.15 : 1,
+                }}
                 title={`${d.day}: ${d.total} reviews`}
               />
             );
@@ -96,7 +106,9 @@ function StatsPage() {
       <section className="mt-8 card-quiet">
         <div className="border-b border-border px-5 py-3">
           <h2 className="font-display text-xl">Weakest words</h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">Most "again" grades over the last 90 days.</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Most "again" grades over the last 90 days.
+          </p>
         </div>
         <ul className="divide-y divide-border">
           {(data?.weakest ?? []).length === 0 && (

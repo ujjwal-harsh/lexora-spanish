@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { X, Volume2, Star } from "lucide-react";
+import { useEffect, useState } from "react";
+import { X, Volume2, Star, Sparkles } from "lucide-react";
 import type { WordRow } from "@/lib/db";
 
 function speak(text: string) {
@@ -27,12 +27,15 @@ export function WordDetail({
   onClose,
   isOwner,
   onToggleFavorite,
+  onEnrich,
 }: {
   word: WordRow;
   onClose: () => void;
   isOwner: boolean;
   onToggleFavorite: () => void;
+  onEnrich?: () => Promise<void>;
 }) {
+  const [enriching, setEnriching] = useState(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -72,34 +75,75 @@ export function WordDetail({
             )}
           </div>
           <div className="flex shrink-0 items-center gap-1">
+            {onEnrich && (
+              <button
+                disabled={enriching}
+                onClick={async () => {
+                  setEnriching(true);
+                  try {
+                    await onEnrich();
+                  } finally {
+                    setEnriching(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground transition hover:border-border-strong hover:text-foreground disabled:opacity-50"
+                title="Enrich word details using AI"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-accent" />
+                <span>{enriching ? "Enriching…" : "Enrich with AI"}</span>
+              </button>
+            )}
             {isOwner && (
               <button
                 onClick={onToggleFavorite}
-                className={word.favorite ? "text-accent" : "text-muted-foreground hover:text-foreground"}
+                className={
+                  word.favorite ? "text-accent" : "text-muted-foreground hover:text-foreground"
+                }
                 aria-label={word.favorite ? "Unfavorite" : "Favorite"}
               >
                 <Star className="h-4 w-4" fill={word.favorite ? "currentColor" : "none"} />
               </button>
             )}
-            <button onClick={onClose} className="text-muted-foreground hover:text-foreground" aria-label="Close">
+            <button
+              onClick={onClose}
+              className="text-muted-foreground hover:text-foreground"
+              aria-label="Close"
+            >
               <X className="h-4 w-4" />
             </button>
           </div>
         </div>
 
-        <div className="mt-6 grid grid-cols-2 gap-4">
-          <Field label="Part of speech" value={word.part_of_speech} />
-          <Field label="Gender" value={word.gender} />
-          <Field label="Difficulty" value={word.difficulty} />
-          {word.plural && <Field label="Plural" value={word.plural} />}
-          {word.verb_type && <Field label="Verb type" value={word.verb_type} />}
-        </div>
+        {(() => {
+          const femMatch = word.notes?.match(/Feminine\s*(?:form)?:?\s*([^·\n]+)/i);
+          const femForm = femMatch ? femMatch[1].trim() : null;
+          return (
+            <div className="mt-6 grid grid-cols-2 gap-4">
+              <Field label="Part of speech" value={word.part_of_speech} />
+              <Field
+                label="Gender"
+                value={
+                  femForm
+                    ? `${word.gender} (${femForm.startsWith("la ") ? femForm : `la ${femForm}`})`
+                    : word.gender
+                }
+              />
+              <Field label="Difficulty" value={word.difficulty} />
+              {word.plural && <Field label="Plural" value={word.plural} />}
+              {word.verb_type && <Field label="Verb type" value={word.verb_type} />}
+            </div>
+          );
+        })()}
 
         {(word.example_es || word.example_en) && (
           <div className="mt-6 rounded-lg border border-border bg-surface p-4">
             <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Example</p>
-            {word.example_es && <p className="mt-2 font-display text-lg italic">{word.example_es}</p>}
-            {word.example_en && <p className="mt-1 text-sm text-muted-foreground">{word.example_en}</p>}
+            {word.example_es && (
+              <p className="mt-2 font-display text-lg italic">{word.example_es}</p>
+            )}
+            {word.example_en && (
+              <p className="mt-1 text-sm text-muted-foreground">{word.example_en}</p>
+            )}
           </div>
         )}
 

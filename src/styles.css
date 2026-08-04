@@ -11,12 +11,9 @@
  */
 
 @theme inline {
-  --font-display:
-    "Instrument Serif", "Iowan Old Style", "Palatino", "ui-serif", serif;
-  --font-sans:
-    "Inter", "SF Pro Text", "system-ui", -apple-system, "Segoe UI", sans-serif;
-  --font-mono:
-    "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
+  --font-display: "Instrument Serif", "Iowan Old Style", "Palatino", "ui-serif", serif;
+  --font-sans: "Inter", "SF Pro Text", "system-ui", -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
 
   --radius-sm: 6px;
   --radius-md: 8px;
@@ -153,12 +150,7 @@
     text-rendering: optimizeLegibility;
   }
   body {
-    font-feature-settings:
-      "ss01",
-      "cv11",
-      "cv02",
-      "cv03",
-      "cv04";
+    font-feature-settings: "ss01", "cv11", "cv02", "cv03", "cv04";
   }
   h1,
   h2,

@@ -5,10 +5,12 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { db } from "@/lib/db";
 import { enrichSpanishWord } from "@/lib/ai.functions";
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { getNormalizedKey, normalizeSpanishHeadword } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/vocabulary/import")({
-  head: () => ({ meta: [{ title: "Import vocabulary — Lexora" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "Import vocabulary — Lexora" }, { name: "robots", content: "noindex" }],
+  }),
   component: ImportPage,
 });
 
@@ -55,25 +57,29 @@ function ImportPage() {
       return toast.error("Not signed in");
     }
 
-    // Dedupe against existing
-    const spans = parsed.map((p) => p.spanish.toLowerCase());
-    const { data: existing } = await db
-      .from("words")
-      .select("spanish")
-      .eq("user_id", u.user.id)
-      .in("spanish", parsed.map((p) => p.spanish));
-    const existingSet = new Set(((existing ?? []) as { spanish: string }[]).map((w) => w.spanish.toLowerCase()));
-    const fresh = parsed.filter((p) => !existingSet.has(p.spanish.toLowerCase()));
+    // Dedupe against existing using normalized keys
+    const { data: existing } = await db.from("words").select("spanish");
+    const existingSet = new Set(
+      ((existing ?? []) as { spanish: string }[]).map((w) => getNormalizedKey(w.spanish)),
+    );
+    const fresh = parsed.filter((p) => !existingSet.has(getNormalizedKey(p.spanish)));
 
     let enrichedCount = 0;
     const toInsert = [];
     for (const row of fresh) {
+      const norm = normalizeSpanishHeadword(row.spanish);
+      const cleanSpanish = norm.clean || row.spanish;
       let english = row.english;
       let extra: Record<string, unknown> = {};
-      if (useAI && (row.needsEnrichment || !english)) {
+
+      if (useAI) {
         try {
-          const r = await enrich({ data: { word: row.spanish } });
-          english = r.english || row.spanish;
+          const r = await enrich({ data: { word: cleanSpanish } });
+          english = row.english || r.english || cleanSpanish;
+          let notes = r.notes || null;
+          if (norm.altGenderNote && !notes?.toLowerCase().includes("feminine")) {
+            notes = notes ? `${notes} · ${norm.altGenderNote}` : norm.altGenderNote;
+          }
           extra = {
             ipa: r.ipa || null,
             part_of_speech: r.part_of_speech || "other",
@@ -81,15 +87,19 @@ function ImportPage() {
             example_es: r.example_es || null,
             example_en: r.example_en || null,
             difficulty: r.difficulty || "medium",
+            notes,
           };
           enrichedCount++;
         } catch {
-          if (!english) english = row.spanish;
+          if (!english) english = cleanSpanish;
         }
+      } else if (norm.altGenderNote) {
+        extra.notes = norm.altGenderNote;
       }
+
       toInsert.push({
         user_id: u.user.id,
-        spanish: row.spanish,
+        spanish: cleanSpanish,
         english,
         source: "import",
         ...extra,
@@ -105,7 +115,9 @@ function ImportPage() {
     if (error) return toast.error(error.message);
     toast.success(
       `Imported ${toInsert.length}${enrichedCount ? ` (${enrichedCount} enriched)` : ""}${
-        spans.length - toInsert.length > 0 ? ` · ${spans.length - toInsert.length} duplicates skipped` : ""
+        spans.length - toInsert.length > 0
+          ? ` · ${spans.length - toInsert.length} duplicates skipped`
+          : ""
       }`,
     );
     navigate({ to: "/vocabulary" });
@@ -121,9 +133,10 @@ function ImportPage() {
       </button>
       <h1 className="mt-4 font-display text-4xl">Import vocabulary</h1>
       <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-        Paste one entry per line. Use <code className="rounded bg-secondary px-1 text-xs">spanish - english</code>{" "}
-        (any of <code>-</code>, <code>—</code>, <code>:</code>, <code>|</code>, or tab).
-        Lines with only a Spanish word can be filled in by AI.
+        Paste one entry per line. Use{" "}
+        <code className="rounded bg-secondary px-1 text-xs">spanish - english</code> (any of{" "}
+        <code>-</code>, <code>—</code>, <code>:</code>, <code>|</code>, or tab). Lines with only a
+        Spanish word can be filled in by AI.
       </p>
 
       <label className="mt-6 block">

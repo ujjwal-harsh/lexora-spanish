@@ -8,8 +8,7 @@ export const Route = createFileRoute("/")({
       { title: "Lexora - Vocabulary, remembered." },
       {
         name: "description",
-        content:
-          "A minimal, keyboard-first Spanish vocabulary platform. Learn words permanently.",
+        content: "A minimal, keyboard-first Spanish vocabulary platform. Learn words permanently.",
       },
       { property: "og:title", content: "Lexora - Vocabulary, remembered." },
       {
@@ -42,16 +41,28 @@ function Landing() {
           <span className="font-display text-2xl leading-none">Lexora</span>
         </Link>
         <nav className="flex items-center gap-6 text-sm text-muted-foreground">
-          <a href="#method" className="hover:text-foreground">Method</a>
-          <a href="#craft" className="hover:text-foreground">Craft</a>
+          <a href="#method" className="hover:text-foreground">
+            Method
+          </a>
+          <a href="#craft" className="hover:text-foreground">
+            Craft
+          </a>
           {signedIn ? (
-            <Link to="/dashboard" className="rounded-md bg-primary px-4 py-1.5 text-primary-foreground">
+            <Link
+              to="/dashboard"
+              className="rounded-md bg-primary px-4 py-1.5 text-primary-foreground"
+            >
               Open app
             </Link>
           ) : (
             <>
-              <Link to="/auth" className="hover:text-foreground">Sign in</Link>
-              <Link to="/auth" className="rounded-md bg-primary px-4 py-1.5 text-primary-foreground">
+              <Link to="/auth" className="hover:text-foreground">
+                Sign in
+              </Link>
+              <Link
+                to="/auth"
+                className="rounded-md bg-primary px-4 py-1.5 text-primary-foreground"
+              >
                 Get started
               </Link>
             </>
@@ -67,8 +78,8 @@ function Landing() {
           A quiet, keyboard-first way to learn <em className="italic text-accent">español</em>.
         </h1>
         <p className="mt-6 max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
-          Lexora is a spaced-repetition vocabulary platform built on active recall,
-          adaptive scheduling, and the forgetting curve — with none of the noise.
+          Lexora is a spaced-repetition vocabulary platform built on active recall, adaptive
+          scheduling, and the forgetting curve — with none of the noise.
         </p>
         <div className="mt-10 flex flex-wrap items-center gap-3">
           <Link
@@ -103,16 +114,18 @@ function Landing() {
       <section id="craft" className="mx-auto max-w-4xl px-6 py-24">
         <h2 className="font-display text-3xl md:text-4xl">Craft, not clutter.</h2>
         <p className="mt-4 max-w-2xl text-muted-foreground">
-          Every surface is designed for focus — generous whitespace, real typography,
-          restrained motion, and thoughtful defaults. Add words with a paste, a click,
-          or a shortcut. Nothing gets in your way.
+          Every surface is designed for focus — generous whitespace, real typography, restrained
+          motion, and thoughtful defaults. Add words with a paste, a click, or a shortcut. Nothing
+          gets in your way.
         </p>
       </section>
 
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6 text-xs text-muted-foreground">
           <span>© {new Date().getFullYear()} Lexora</span>
-          <Link to="/auth" className="hover:text-foreground">Sign in →</Link>
+          <Link to="/auth" className="hover:text-foreground">
+            Sign in →
+          </Link>
         </div>
       </footer>
     </div>

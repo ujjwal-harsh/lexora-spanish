@@ -39,7 +39,12 @@ function AdminPage() {
         .eq("status", "pending")
         .order("created_at", { ascending: false })
         .limit(50);
-      return (data ?? []) as Array<{ id: string; user_id: string; payload: { spanish: string; english: string }; created_at: string }>;
+      return (data ?? []) as Array<{
+        id: string;
+        user_id: string;
+        payload: { spanish: string; english: string };
+        created_at: string;
+      }>;
     },
   });
 
@@ -52,11 +57,22 @@ function AdminPage() {
         .select("id, display_name, streak_current, streak_longest, created_at")
         .order("created_at", { ascending: false })
         .limit(50);
-      return (data ?? []) as Array<{ id: string; display_name: string | null; streak_current: number; streak_longest: number; created_at: string }>;
+      return (data ?? []) as Array<{
+        id: string;
+        display_name: string | null;
+        streak_current: number;
+        streak_longest: number;
+        created_at: string;
+      }>;
     },
   });
 
-  const decide = async (id: string, approve: boolean, payload: { spanish: string; english: string }, uid: string) => {
+  const decide = async (
+    id: string,
+    approve: boolean,
+    payload: { spanish: string; english: string },
+    uid: string,
+  ) => {
     if (approve) {
       const { error } = await db.from("words").insert({
         user_id: uid,
@@ -79,7 +95,8 @@ function AdminPage() {
     toast.success(approve ? "Approved" : "Rejected");
   };
 
-  if (isAdmin === null) return <div className="p-10 text-sm text-muted-foreground">Checking access…</div>;
+  if (isAdmin === null)
+    return <div className="p-10 text-sm text-muted-foreground">Checking access…</div>;
   if (!isAdmin) {
     return (
       <div className="mx-auto max-w-lg px-6 py-24 text-center">

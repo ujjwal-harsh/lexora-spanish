@@ -6,10 +6,7 @@ export function useHotkeys(map: Record<string, Handler>, deps: unknown[] = []) {
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      if (
-        t &&
-        (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)
-      ) {
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) {
         return;
       }
       const handler = map[e.key];

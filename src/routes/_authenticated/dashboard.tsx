@@ -29,7 +29,11 @@ async function loadDashboard() {
   const [profile, dueToday, upcoming, wordCount, learnedCount, reviewsMonth, recent] =
     await Promise.all([
       db.from("profiles").select("*").eq("id", uid).maybeSingle(),
-      db.from("cards").select("id", { count: "exact", head: true }).lte("due_at", nowIso).eq("user_id", uid),
+      db
+        .from("cards")
+        .select("id", { count: "exact", head: true })
+        .lte("due_at", nowIso)
+        .eq("user_id", uid),
       db
         .from("cards")
         .select("id, due_at, word:words(spanish,english)")
@@ -68,12 +72,21 @@ async function loadDashboard() {
   return {
     profile: (profile.data as ProfileRow | null) ?? null,
     dueTodayCount: dueToday.count ?? 0,
-    upcoming: (upcoming.data ?? []) as Array<{ id: string; due_at: string; word: { spanish: string; english: string } | null }>,
+    upcoming: (upcoming.data ?? []) as Array<{
+      id: string;
+      due_at: string;
+      word: { spanish: string; english: string } | null;
+    }>,
     wordCount: wordCount.count ?? 0,
     learnedCount: learnedCount.count ?? 0,
     retention,
     todayCount,
-    recent: (recent.data ?? []) as Array<{ id: string; grade: number; reviewed_at: string; card: { word: { spanish: string; english: string } | null } | null }>,
+    recent: (recent.data ?? []) as Array<{
+      id: string;
+      grade: number;
+      reviewed_at: string;
+      card: { word: { spanish: string; english: string } | null } | null;
+    }>,
   };
 }
 
@@ -173,9 +186,7 @@ function Dashboard() {
                 <span className="truncate font-display text-base italic">
                   {c.word?.spanish ?? "—"}
                 </span>
-                <span className="text-xs text-muted-foreground">
-                  {relative(c.due_at)}
-                </span>
+                <span className="text-xs text-muted-foreground">{relative(c.due_at)}</span>
               </li>
             ))}
           </ul>

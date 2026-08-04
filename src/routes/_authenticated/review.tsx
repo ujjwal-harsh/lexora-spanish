@@ -9,10 +9,7 @@ import { ArrowLeft, Sparkles, Volume2 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/review")({
   head: () => ({
-    meta: [
-      { title: "Review — Lexora" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "Review — Lexora" }, { name: "robots", content: "noindex" }],
   }),
   component: ReviewPage,
 });
@@ -171,7 +168,7 @@ function ReviewPage() {
     );
   }
 
-  const pct = total > 0 ? Math.round(((index) / total) * 100) : 0;
+  const pct = total > 0 ? Math.round((index / total) * 100) : 0;
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-4rem)] max-w-3xl flex-col px-6 py-6 md:min-h-dvh md:py-10">
@@ -241,7 +238,13 @@ function ReviewPage() {
       {/* Grade */}
       {revealed && (
         <div className="grid grid-cols-4 gap-2">
-          <GradeBtn label="Again" hint="<1m" shortcut="1" tone="grade-again" onClick={() => grade(0)} />
+          <GradeBtn
+            label="Again"
+            hint="<1m"
+            shortcut="1"
+            tone="grade-again"
+            onClick={() => grade(0)}
+          />
           <GradeBtn
             label="Hard"
             hint={humanInterval(Math.max(1, Math.round(current!.interval_days * 1.2)))}
@@ -251,14 +254,18 @@ function ReviewPage() {
           />
           <GradeBtn
             label="Good"
-            hint={humanInterval(Math.max(1, Math.round((current!.interval_days || 1) * Number(current!.ease))))}
+            hint={humanInterval(
+              Math.max(1, Math.round((current!.interval_days || 1) * Number(current!.ease))),
+            )}
             shortcut="3"
             tone="grade-good"
             onClick={() => grade(2)}
           />
           <GradeBtn
             label="Easy"
-            hint={humanInterval(Math.max(3, Math.round((current!.interval_days || 1) * Number(current!.ease) * 1.3)))}
+            hint={humanInterval(
+              Math.max(3, Math.round((current!.interval_days || 1) * Number(current!.ease) * 1.3)),
+            )}
             shortcut="4"
             tone="grade-easy"
             onClick={() => grade(3)}
@@ -299,7 +306,11 @@ function GradeBtn({
 }
 
 async function updateStreak(uid: string) {
-  const { data: p } = await db.from("profiles").select("streak_current, streak_longest, last_review_date").eq("id", uid).maybeSingle();
+  const { data: p } = await db
+    .from("profiles")
+    .select("streak_current, streak_longest, last_review_date")
+    .eq("id", uid)
+    .maybeSingle();
   if (!p) return;
   const today = new Date().toISOString().slice(0, 10);
   if (p.last_review_date === today) return;

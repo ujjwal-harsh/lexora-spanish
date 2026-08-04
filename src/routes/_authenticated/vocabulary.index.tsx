@@ -2,9 +2,21 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { db, type WordRow } from "@/lib/db";
-import { Plus, Upload, Star, Trash2, Search } from "lucide-react";
+import { db, type WordRow, type Pos, type GenderT, type DifficultyT } from "@/lib/db";
+import { enrichSpanishWord } from "@/lib/ai.functions";
+import { getNormalizedKey, normalizeSpanishHeadword } from "@/lib/utils";
+import {
+  Plus,
+  Upload,
+  Star,
+  Trash2,
+  Search,
+  Sparkles,
+  RefreshCw,
+  CheckCircle2,
+} from "lucide-react";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { WordDetail } from "@/components/word-detail";
 
@@ -12,9 +24,15 @@ export const Route = createFileRoute("/_authenticated/vocabulary/")({
   head: () => ({
     meta: [
       { title: "Vocabulary — Lexora" },
-      { name: "description", content: "Browse the shared Spanish vocabulary dictionary in Lexora." },
+      {
+        name: "description",
+        content: "Browse the shared Spanish vocabulary dictionary in Lexora.",
+      },
       { property: "og:title", content: "Vocabulary — Lexora" },
-      { property: "og:description", content: "Browse the shared Spanish vocabulary dictionary in Lexora." },
+      {
+        property: "og:description",
+        content: "Browse the shared Spanish vocabulary dictionary in Lexora.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -37,12 +55,199 @@ async function loadWords(): Promise<{ words: WordRow[]; uid: string | null }> {
 
 function VocabPage() {
   const qc = useQueryClient();
+  const enrichFn = useServerFn(enrichSpanishWord);
   const { data, isLoading } = useQuery({ queryKey: ["words"], queryFn: loadWords });
-  const words = data?.words ?? [];
+  const words = useMemo(() => data?.words ?? [], [data?.words]);
   const uid = data?.uid ?? null;
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [enrichingBatch, setEnrichingBatch] = useState(false);
+  const [batchProgress, setBatchProgress] = useState<{ current: number; total: number } | null>(
+    null,
+  );
+
+  const missingCount = useMemo(() => {
+    return words.filter(
+      (w) => !w.example_es || w.part_of_speech === "other" || !w.ipa || w.gender === "none",
+    ).length;
+  }, [words]);
+
+  const handleEnrichAllMissing = async () => {
+    const targets = words.filter(
+      (w) => !w.example_es || w.part_of_speech === "other" || !w.ipa || w.gender === "none",
+    );
+    if (targets.length === 0) {
+      return toast.info("All words already have rich details!");
+    }
+
+    setEnrichingBatch(true);
+    setBatchProgress({ current: 0, total: targets.length });
+    toast.info(`Starting AI enrichment for ${targets.length} words…`);
+
+    let successCount = 0;
+    for (let i = 0; i < targets.length; i++) {
+      const w = targets[i];
+      setBatchProgress({ current: i + 1, total: targets.length });
+      try {
+        const r = await enrichFn({ data: { word: w.spanish } });
+        await db
+          .from("words")
+          .update({
+            english: r.english || w.english,
+            ipa: r.ipa || w.ipa,
+            part_of_speech: (r.part_of_speech as Pos) || w.part_of_speech,
+            gender: (r.gender as GenderT) || w.gender,
+            example_es: r.example_es || w.example_es,
+            example_en: r.example_en || w.example_en,
+            difficulty: (r.difficulty as DifficultyT) || w.difficulty,
+            notes: r.notes || w.notes,
+          })
+          .eq("id", w.id);
+        successCount++;
+      } catch (err) {
+        console.error(`Failed to enrich word ${w.spanish}:`, err);
+      }
+    }
+
+    setEnrichingBatch(false);
+    setBatchProgress(null);
+    qc.invalidateQueries({ queryKey: ["words"] });
+    toast.success(`Successfully enriched ${successCount} of ${targets.length} words!`);
+  };
+
+  const handleEnrichSingleWord = async (w: WordRow) => {
+    try {
+      const r = await enrichFn({ data: { word: w.spanish } });
+      const { error } = await db
+        .from("words")
+        .update({
+          english: r.english || w.english,
+          ipa: r.ipa || w.ipa,
+          part_of_speech: (r.part_of_speech as Pos) || w.part_of_speech,
+          gender: (r.gender as GenderT) || w.gender,
+          example_es: r.example_es || w.example_es,
+          example_en: r.example_en || w.example_en,
+          difficulty: (r.difficulty as DifficultyT) || w.difficulty,
+          notes: r.notes || w.notes,
+        })
+        .eq("id", w.id);
+      if (error) throw error;
+      qc.invalidateQueries({ queryKey: ["words"] });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to enrich word");
+    }
+  };
+
+  const [cleaning, setCleaning] = useState(false);
+
+  const handleCleanAndDeduplicate = async () => {
+    if (words.length === 0) return toast.info("No words to deduplicate");
+    setCleaning(true);
+    toast.info("Scanning for duplicate & improper entries…");
+
+    // Group words by normalized root key
+    const groups = new Map<string, WordRow[]>();
+    for (const w of words) {
+      const key = getNormalizedKey(w.spanish);
+      const list = groups.get(key) ?? [];
+      list.push(w);
+      groups.set(key, list);
+    }
+
+    let deletedCount = 0;
+    let cleanedCount = 0;
+    const idsToDelete: string[] = [];
+
+    for (const [, group] of groups.entries()) {
+      if (group.length > 1) {
+        // Score each entry: prefer entry with example sentence, valid part of speech, IPA, no slashes
+        const scored = group.map((w) => {
+          let score = 0;
+          if (w.example_es && w.example_es.trim()) score += 10;
+          if (w.part_of_speech && w.part_of_speech !== "other") score += 5;
+          if (w.ipa && w.ipa.trim()) score += 3;
+          if (w.gender && w.gender !== "none") score += 2;
+          if (!w.spanish.includes("/")) score += 5;
+          if (w.notes && w.notes.trim()) score += 2;
+          return { w, score };
+        });
+
+        // Sort descending score, then ascending created_at
+        scored.sort(
+          (a, b) =>
+            b.score - a.score ||
+            new Date(a.w.created_at).getTime() - new Date(b.w.created_at).getTime(),
+        );
+
+        const best = scored[0].w;
+        const dups = scored.slice(1).map((s) => s.w);
+
+        for (const dup of dups) {
+          idsToDelete.push(dup.id);
+        }
+
+        // Clean slash notation on best word if present (e.g. "juez/a" -> "juez")
+        const norm = normalizeSpanishHeadword(best.spanish);
+        if (norm.clean && norm.clean !== best.spanish) {
+          const notesUpdate =
+            norm.altGenderNote && !best.notes?.toLowerCase().includes("feminine")
+              ? best.notes
+                ? `${best.notes} · ${norm.altGenderNote}`
+                : norm.altGenderNote
+              : best.notes;
+
+          await db
+            .from("words")
+            .update({
+              spanish: norm.clean,
+              notes: notesUpdate,
+            })
+            .eq("id", best.id);
+          cleanedCount++;
+        }
+      } else if (group.length === 1) {
+        // Clean slash notation on single word if present
+        const w = group[0];
+        const norm = normalizeSpanishHeadword(w.spanish);
+        if (norm.clean && norm.clean !== w.spanish) {
+          const notesUpdate =
+            norm.altGenderNote && !w.notes?.toLowerCase().includes("feminine")
+              ? w.notes
+                ? `${w.notes} · ${norm.altGenderNote}`
+                : norm.altGenderNote
+              : w.notes;
+
+          await db
+            .from("words")
+            .update({
+              spanish: norm.clean,
+              notes: notesUpdate,
+            })
+            .eq("id", w.id);
+          cleanedCount++;
+        }
+      }
+    }
+
+    if (idsToDelete.length > 0) {
+      await db.from("cards").delete().in("word_id", idsToDelete);
+      const { error } = await db.from("words").delete().in("id", idsToDelete);
+      if (error) {
+        setCleaning(false);
+        return toast.error(`Error deleting duplicates: ${error.message}`);
+      }
+      deletedCount = idsToDelete.length;
+    }
+
+    setCleaning(false);
+    qc.invalidateQueries({ queryKey: ["words"] });
+    toast.success(
+      `Cleaned dictionary! Removed ${deletedCount} duplicate(s)${
+        cleanedCount ? `, normalized ${cleanedCount} headwords` : ""
+      }.`,
+    );
+  };
 
   const filtered = useMemo(() => {
     const term = q.toLowerCase().trim();
@@ -94,12 +299,46 @@ function VocabPage() {
     <div className="mx-auto max-w-6xl px-6 py-10 md:px-10">
       <header className="flex flex-wrap items-baseline justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-widest text-muted-foreground">Shared dictionary</p>
+          <p className="text-xs uppercase tracking-widest text-muted-foreground">
+            Shared dictionary
+          </p>
           <h1 className="mt-2 font-display text-4xl">
             {words.length} <span className="text-muted-foreground">words</span>
           </h1>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            disabled={cleaning || enrichingBatch}
+            onClick={handleCleanAndDeduplicate}
+            className="inline-flex items-center gap-2 rounded-md border border-border bg-surface-elevated px-4 py-2 text-sm font-medium transition hover:border-border-strong disabled:opacity-50"
+            title="Scan dictionary, delete duplicate entries, and normalize slash headwords"
+          >
+            {cleaning ? (
+              <RefreshCw className="h-4 w-4 animate-spin" />
+            ) : (
+              <Trash2 className="h-4 w-4 text-destructive" />
+            )}
+            <span>{cleaning ? "Cleaning…" : "Clean & Deduplicate"}</span>
+          </button>
+          {missingCount > 0 && (
+            <button
+              disabled={enrichingBatch}
+              onClick={handleEnrichAllMissing}
+              className="inline-flex items-center gap-2 rounded-md border border-accent/40 bg-accent/10 px-4 py-2 text-sm font-medium text-accent transition hover:bg-accent/20 disabled:opacity-50"
+              title="Automatically fetch IPA, part of speech, gender, and example sentences for words missing details"
+            >
+              {enrichingBatch ? (
+                <RefreshCw className="h-4 w-4 animate-spin" />
+              ) : (
+                <Sparkles className="h-4 w-4" />
+              )}
+              <span>
+                {enrichingBatch
+                  ? `Enriching (${batchProgress?.current}/${batchProgress?.total})…`
+                  : `Enrich ${missingCount} missing details`}
+              </span>
+            </button>
+          )}
           <Link
             to="/vocabulary/new"
             className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
@@ -155,7 +394,9 @@ function VocabPage() {
                   disabled={w.user_id !== uid}
                   onClick={() => toggleFav(w)}
                   className={`shrink-0 ${
-                    w.favorite ? "text-accent" : "text-muted-foreground/50 hover:text-muted-foreground"
+                    w.favorite
+                      ? "text-accent"
+                      : "text-muted-foreground/50 hover:text-muted-foreground"
                   }`}
                   aria-label={w.favorite ? "Unfavorite" : "Favorite"}
                 >
@@ -170,7 +411,10 @@ function VocabPage() {
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                       {w.example_es && <span className="truncate italic">"{w.example_es}"</span>}
                       {w.tags.map((t) => (
-                        <span key={t} className="rounded-full border border-border px-2 py-0.5 text-[10px]">
+                        <span
+                          key={t}
+                          className="rounded-full border border-border px-2 py-0.5 text-[10px]"
+                        >
                           {t}
                         </span>
                       ))}
@@ -204,6 +448,7 @@ function VocabPage() {
           word={words.find((w) => w.id === openId)!}
           isOwner={words.find((w) => w.id === openId)!.user_id === uid}
           onToggleFavorite={() => toggleFav(words.find((w) => w.id === openId)!)}
+          onEnrich={() => handleEnrichSingleWord(words.find((w) => w.id === openId)!)}
           onClose={() => setOpenId(null)}
         />
       )}

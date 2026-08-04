@@ -79,9 +79,24 @@ function SettingsPage() {
       <section className="mt-10">
         <h2 className="font-display text-xl">Appearance</h2>
         <div className="mt-4 grid grid-cols-3 gap-2">
-          <ThemeBtn active={theme === "light"} onClick={() => setTheme("light")} icon={<Sun className="h-4 w-4" />} label="Light" />
-          <ThemeBtn active={theme === "dark"} onClick={() => setTheme("dark")} icon={<Moon className="h-4 w-4" />} label="Dark" />
-          <ThemeBtn active={theme === "system"} onClick={() => setTheme("system")} icon={<Monitor className="h-4 w-4" />} label="System" />
+          <ThemeBtn
+            active={theme === "light"}
+            onClick={() => setTheme("light")}
+            icon={<Sun className="h-4 w-4" />}
+            label="Light"
+          />
+          <ThemeBtn
+            active={theme === "dark"}
+            onClick={() => setTheme("dark")}
+            icon={<Moon className="h-4 w-4" />}
+            label="Dark"
+          />
+          <ThemeBtn
+            active={theme === "system"}
+            onClick={() => setTheme("system")}
+            icon={<Monitor className="h-4 w-4" />}
+            label="System"
+          />
         </div>
       </section>
 

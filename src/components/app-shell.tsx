@@ -82,7 +82,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <nav className="mt-6 flex flex-1 flex-col gap-0.5">
           {nav.map((item) => {
             const basePath = item.to.endsWith("/") ? item.to.slice(0, -1) : item.to;
-            const active = pathname === item.to || pathname === basePath || pathname.startsWith(basePath + "/");
+            const active =
+              pathname === item.to || pathname === basePath || pathname.startsWith(basePath + "/");
             return (
               <Link
                 key={item.to}
@@ -162,7 +163,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <nav className="grid grid-cols-4 border-t border-border bg-surface md:hidden">
           {nav.map((item) => {
             const basePath = item.to.endsWith("/") ? item.to.slice(0, -1) : item.to;
-            const active = pathname === item.to || pathname === basePath || pathname.startsWith(basePath + "/");
+            const active =
+              pathname === item.to || pathname === basePath || pathname.startsWith(basePath + "/");
             return (
               <Link
                 key={item.to}

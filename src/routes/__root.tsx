@@ -78,8 +78,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "Lexora - Vocabulary, remembered." },
       {
         name: "description",
-        content:
-          "A minimal, keyboard-first Spanish vocabulary platform. Learn words permanently.",
+        content: "A minimal, keyboard-first Spanish vocabulary platform. Learn words permanently.",
       },
       { name: "author", content: "Lexora" },
       { property: "og:title", content: "Lexora - Vocabulary, remembered." },
@@ -90,9 +89,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "Lexora - Vocabulary, remembered." },
-      { name: "twitter:description", content: "A minimal, keyboard-first Spanish vocabulary platform. Learn words permanently." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/3a4c6dce-867b-4354-9d72-962c0c0d4800" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/3a4c6dce-867b-4354-9d72-962c0c0d4800" },
+      {
+        name: "twitter:description",
+        content: "A minimal, keyboard-first Spanish vocabulary platform. Learn words permanently.",
+      },
+      {
+        property: "og:image",
+        content:
+          "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/3a4c6dce-867b-4354-9d72-962c0c0d4800",
+      },
+      {
+        name: "twitter:image",
+        content:
+          "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/3a4c6dce-867b-4354-9d72-962c0c0d4800",
+      },
     ],
     links: [
       { rel: "stylesheet", href: appCss },

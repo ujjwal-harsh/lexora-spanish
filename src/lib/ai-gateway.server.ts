@@ -25,10 +25,17 @@ function detectLanguage(input: string): "es" | "en" {
   const s = input.trim().toLowerCase();
   if (/[áéíóúñü¿¡]/.test(s)) return "es";
   // Common Spanish function words / endings
-  if (/^(el|la|los|las|un|una|unos|unas|de|del|y|o|pero|que|con|por|para|es|soy|estoy|hola|gracias|adiós|sí)$/.test(s)) return "es";
+  if (
+    /^(el|la|los|las|un|una|unos|unas|de|del|y|o|pero|que|con|por|para|es|soy|estoy|hola|gracias|adiós|sí)$/.test(
+      s,
+    )
+  )
+    return "es";
   if (/(ción|dad|mente|ando|iendo|ísimo)$/.test(s)) return "es";
   return "en";
 }
+
+import { normalizeSpanishHeadword } from "./utils";
 
 const SYSTEM = `You are a bilingual Spanish<->English lexicographer.
 
@@ -39,6 +46,7 @@ Respond with ONLY a compact JSON object matching this exact shape:
 
 Strict rules:
 - ALWAYS fill BOTH "spanish" and "english" fields with real translations. Never leave either empty.
+- Headword & Dual Gender: Clean any slash notation (e.g. "juez/a", "bloguero/a", "cirujano/a") into a single canonical headword in "spanish" (e.g. "juez", "bloguero"). For nouns or adjectives that vary by gender, state the alternate form in "notes" (e.g. "Feminine form: la jueza" or "Feminine form: la bloguera").
 - If the input is English (e.g. "hello", "to run", "beautiful"), translate to the most common Spanish equivalent and place it in "spanish". Keep "english" as the natural English form (verbs: bare form without "to").
 - If the input is Spanish (e.g. "hola", "correr", "hermoso"), place it in "spanish" and give a short natural English gloss (2-6 words) in "english".
 - Verbs: use the Spanish infinitive; mark gender "none".
@@ -47,21 +55,24 @@ Strict rules:
 - Provide ONE short natural example sentence in Spanish (example_es) and its English translation (example_en).
 - synonyms/antonyms: 0-3 short Spanish items each. Empty arrays if unsure.
 - difficulty: easy for CEFR A1-A2, medium for B1-B2, hard for C1+.
-- notes: at most one short line (usage/regional/false-friend); empty string if nothing useful.
+- notes: at most one short line (usage/regional/false-friend/alternate gender); empty string if nothing useful.
 - Output MUST be valid JSON, no markdown, no commentary.`;
 
 export async function enrichWord(input: string): Promise<EnrichedWord> {
   const key = process.env.LOVABLE_API_KEY;
   if (!key) throw new Error("Missing LOVABLE_API_KEY");
 
-  const cleaned = input.trim();
-  if (!cleaned) throw new Error("Empty input");
+  const rawCleaned = input.trim();
+  if (!rawCleaned) throw new Error("Empty input");
 
-  const lang = detectLanguage(cleaned);
+  const lang = detectLanguage(rawCleaned);
+  const normalized = lang === "es" ? normalizeSpanishHeadword(rawCleaned) : { clean: rawCleaned };
+  const cleaned = normalized.clean || rawCleaned;
+
   const userMsg =
     lang === "en"
       ? `English input: "${cleaned}"\nTranslate to Spanish and fill all fields.`
-      : `Spanish input: "${cleaned}"\nProvide the English translation and fill all fields.`;
+      : `Spanish input: "${cleaned}" (raw: "${rawCleaned}")\nProvide the English translation, clean headword, and fill all fields.`;
 
   const res = await fetch(GATEWAY, {
     method: "POST",
@@ -82,7 +93,8 @@ export async function enrichWord(input: string): Promise<EnrichedWord> {
   });
 
   if (res.status === 429) throw new Error("AI rate limit. Try again in a moment.");
-  if (res.status === 402) throw new Error("AI credits exhausted. Add credits in workspace billing.");
+  if (res.status === 402)
+    throw new Error("AI credits exhausted. Add credits in workspace billing.");
   if (!res.ok) {
     const body = await res.text().catch(() => "");
     throw new Error(`AI gateway error: ${res.status} ${body.slice(0, 120)}`);
@@ -108,8 +120,10 @@ export async function enrichWord(input: string): Promise<EnrichedWord> {
   if (!parsed.spanish && lang === "es") parsed.spanish = cleaned;
   if (!parsed.english && lang === "en") parsed.english = cleaned;
 
-  if (!parsed.spanish || !parsed.english) {
-    throw new Error("AI could not translate that word. Please try another.");
+  if (normalized.altGenderNote && !parsed.notes?.toLowerCase().includes("feminine")) {
+    parsed.notes = parsed.notes
+      ? `${parsed.notes} · ${normalized.altGenderNote}`
+      : normalized.altGenderNote;
   }
 
   return parsed;
