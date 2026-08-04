@@ -49,7 +49,7 @@ async function loadWords(): Promise<{ words: WordRow[]; uid: string | null }> {
     .from("words")
     .select("*")
     .order("created_at", { ascending: false })
-    .limit(1000);
+    .limit(5000);
   return { words: (data ?? []) as WordRow[], uid: u.user?.id ?? null };
 }
 
@@ -86,28 +86,48 @@ function VocabPage() {
     toast.info(`Starting AI enrichment for ${targets.length} words…`);
 
     let successCount = 0;
+    const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms));
+
     for (let i = 0; i < targets.length; i++) {
       const w = targets[i];
       setBatchProgress({ current: i + 1, total: targets.length });
-      try {
-        const r = await enrichFn({ data: { word: w.spanish } });
-        await db
-          .from("words")
-          .update({
-            english: r.english || w.english,
-            ipa: r.ipa || w.ipa,
-            part_of_speech: (r.part_of_speech as Pos) || w.part_of_speech,
-            gender: (r.gender as GenderT) || w.gender,
-            example_es: r.example_es || w.example_es,
-            example_en: r.example_en || w.example_en,
-            difficulty: (r.difficulty as DifficultyT) || w.difficulty,
-            notes: r.notes || w.notes,
-          })
-          .eq("id", w.id);
-        successCount++;
-      } catch (err) {
-        console.error(`Failed to enrich word ${w.spanish}:`, err);
+
+      let attempts = 0;
+      let success = false;
+      while (attempts < 5 && !success) {
+        attempts++;
+        try {
+          const r = await enrichFn({ data: { word: w.spanish } });
+          await db
+            .from("words")
+            .update({
+              english: r.english || w.english,
+              ipa: r.ipa || w.ipa,
+              part_of_speech: (r.part_of_speech as Pos) || w.part_of_speech,
+              gender: (r.gender as GenderT) || w.gender,
+              example_es: r.example_es || w.example_es,
+              example_en: r.example_en || w.example_en,
+              difficulty: (r.difficulty as DifficultyT) || w.difficulty,
+              notes: r.notes || w.notes,
+            })
+            .eq("id", w.id);
+          successCount++;
+          success = true;
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : "";
+          if (msg.includes("rate limit") || msg.includes("429")) {
+            // Rate limit hit: wait 3s * attempt number before retrying
+            await sleep(3000 * attempts);
+          } else if (attempts < 4) {
+            await sleep(1200);
+          } else {
+            console.error(`Failed to enrich word ${w.spanish}:`, err);
+          }
+        }
       }
+
+      // Small 300ms delay between items to avoid bursting rate limiters
+      await sleep(300);
     }
 
     setEnrichingBatch(false);
