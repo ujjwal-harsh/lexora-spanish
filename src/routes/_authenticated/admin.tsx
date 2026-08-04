@@ -52,15 +52,42 @@ function AdminPage() {
     queryKey: ["admin", "users"],
     enabled: !!isAdmin,
     queryFn: async () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data } = await supabase.rpc("get_registered_users" as any);
-      return (data ?? []) as Array<{
-        id: string;
-        email: string | null;
-        display_name: string | null;
-        is_admin?: boolean;
-        created_at: string;
-      }>;
+      try {
+        // 1. Try RPC function get_registered_users first
+        const { data: rpcData, error: rpcError } = await supabase.rpc(
+          "get_registered_users" as unknown as "get_registered_users",
+        );
+        if (!rpcError && rpcData && Array.isArray(rpcData) && rpcData.length > 0) {
+          return rpcData as Array<{
+            id: string;
+            email: string | null;
+            display_name: string | null;
+            is_admin?: boolean;
+            created_at: string;
+          }>;
+        }
+      } catch (err) {
+        console.warn("RPC get_registered_users unavailable, using profiles table fallback:", err);
+      }
+
+      // 2. Fallback: Query profiles & user_roles table directly
+      const { data: profilesData } = await db
+        .from("profiles")
+        .select("id, display_name, created_at")
+        .order("created_at", { ascending: false });
+
+      const { data: rolesData } = await db.from("user_roles").select("user_id, role");
+      const adminSet = new Set(
+        (rolesData ?? []).filter((r) => r.role === "admin").map((r) => r.user_id),
+      );
+
+      return (profilesData ?? []).map((p) => ({
+        id: p.id,
+        email: null,
+        display_name: p.display_name,
+        is_admin: adminSet.has(p.id),
+        created_at: p.created_at,
+      }));
     },
   });
 
@@ -149,6 +176,12 @@ function AdminPage() {
           <h2 className="font-display text-xl">Users</h2>
         </div>
         <ul className="divide-y divide-border">
+          {users.isLoading && (
+            <li className="px-5 py-6 text-sm text-muted-foreground">Loading users…</li>
+          )}
+          {!users.isLoading && (users.data ?? []).length === 0 && (
+            <li className="px-5 py-6 text-sm text-muted-foreground">No registered users found.</li>
+          )}
           {(users.data ?? []).map((u) => (
             <li key={u.id} className="flex items-center justify-between px-5 py-3 text-sm">
               <div className="min-w-0">
