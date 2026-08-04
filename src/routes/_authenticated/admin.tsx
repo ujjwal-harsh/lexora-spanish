@@ -58,6 +58,7 @@ function AdminPage() {
         id: string;
         email: string | null;
         display_name: string | null;
+        is_admin?: boolean;
         created_at: string;
       }>;
     },
@@ -151,8 +152,13 @@ function AdminPage() {
           {(users.data ?? []).map((u) => (
             <li key={u.id} className="flex items-center justify-between px-5 py-3 text-sm">
               <div className="min-w-0">
-                <div className="font-medium text-foreground">
-                  {u.email ?? u.display_name ?? "—"}
+                <div className="flex items-center gap-2 font-medium text-foreground">
+                  <span>{u.email ?? u.display_name ?? "—"}</span>
+                  {u.is_admin && (
+                    <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-primary uppercase">
+                      Admin
+                    </span>
+                  )}
                 </div>
                 {u.email && u.display_name && (
                   <div className="text-xs text-muted-foreground">{u.display_name}</div>
